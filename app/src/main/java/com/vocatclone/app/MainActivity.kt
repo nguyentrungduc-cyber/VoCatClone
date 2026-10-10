@@ -22,6 +22,7 @@ import com.vocatclone.app.ui.components.VoCatBottomBar
 import com.vocatclone.app.ui.home.HomeScreen
 import com.vocatclone.app.ui.navigation.AppNavHost
 import com.vocatclone.app.ui.profile.ProfileScreen
+import com.vocatclone.app.ui.quiz.QuizScreen
 import com.vocatclone.app.ui.theme.VoCatCloneTheme
 
 class MainActivity : ComponentActivity() {
@@ -48,7 +49,9 @@ fun MainApp(
     onAccountClick: () -> Unit = {},
     onRegisterClick: () -> Unit = {},
     /** Nội dung tab Vocabulary. Mặc định là Home rỗng để Preview chạy được mà không cần database. */
-    vocabulary: @Composable (Modifier) -> Unit = { m -> HomeScreen(modifier = m) }
+    vocabulary: @Composable (Modifier) -> Unit = { m -> HomeScreen(modifier = m) },
+    /** Nội dung tab Quiz. Mặc định là QuizScreen tĩnh để Preview chạy được mà không cần database. */
+    quiz: @Composable (Modifier) -> Unit = { m -> QuizScreen(modifier = m) }
 ) {
     var selectedTab by remember { mutableStateOf(MainTab.VOCAB) }
 
@@ -60,6 +63,7 @@ fun MainApp(
     ) { innerPadding ->
         when (selectedTab) {
             MainTab.VOCAB -> vocabulary(Modifier.padding(innerPadding))
+            MainTab.QUIZ -> quiz(Modifier.padding(innerPadding))
             MainTab.PROFILE -> ProfileScreen(
                 userEmail = userEmail,
                 modifier = Modifier.padding(innerPadding),
