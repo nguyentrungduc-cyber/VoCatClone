@@ -1,5 +1,6 @@
 package com.vocatclone.app.data.repository
 
+import com.vocatclone.app.data.image.WordImageStore
 import com.vocatclone.app.data.local.AppDatabase
 import com.vocatclone.app.data.local.entity.BookcaseEntity
 import com.vocatclone.app.ui.bookcase.BOOKCASE_NAME_MAX
@@ -13,6 +14,7 @@ class BookcaseRepository(
 ) {
 
     private val dao = db.bookcaseDao()
+    private val wordDao = db.wordDao()
 
     fun observe(bookcaseId: Long): Flow<BookcaseEntity?> = dao.observeById(bookcaseId)
 
@@ -49,10 +51,13 @@ class BookcaseRepository(
         )
     }
 
-    /** Xóa bộ từ vựng cùng toàn bộ từ bên trong (CASCADE). */
+    /** Xóa bộ từ vựng cùng toàn bộ từ bên trong (CASCADE) và dọn file ảnh minh họa đi kèm. */
     suspend fun delete(bookcaseId: Long) {
         guard.requireBookcase(bookcaseId)
-        dao.getById(bookcaseId)?.let { dao.delete(it) }
+        val target = dao.getById(bookcaseId) ?: return
+        val images = wordDao.getImageUrisByBookcase(bookcaseId)
+        dao.delete(target)
+        images.forEach(WordImageStore::delete)
     }
 
     private fun BookcaseFormValues.cleanName(): String {

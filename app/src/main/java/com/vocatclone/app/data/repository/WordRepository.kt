@@ -1,5 +1,6 @@
 package com.vocatclone.app.data.repository
 
+import com.vocatclone.app.data.image.WordImageStore
 import com.vocatclone.app.data.local.AppDatabase
 import com.vocatclone.app.data.local.entity.WordEntity
 import com.vocatclone.app.data.local.entity.WordWithMeanings
@@ -66,11 +67,12 @@ class WordRepository(
         return dao.insertWithMeanings(word, values.cleanMeanings())
     }
 
-    /** Sửa từ. Giữ nguyên bộ từ vựng, trạng thái đã thuộc, số lần ôn và ngày tạo. */
+    /** Sửa từ. Giữ nguyên bộ từ vựng, trạng thái đã thuộc, số lần ôn và ngày tạo; dọn ảnh cũ nếu bị thay/gỡ. */
     suspend fun update(wordId: Long, values: WordFormValues) {
         require(values.canSubmit) { "Cần nhập từ và ít nhất một nghĩa" }
         guard.requireWord(wordId)
         val old = dao.getWithMeanings(wordId)?.word ?: return
+        val newImageUri = values.imageUri.nullIfBlank()
         val word = old.copy(
             term = values.term.trim(),
             pronunciation = values.pronunciation.nullIfBlank(),
@@ -79,9 +81,12 @@ class WordRepository(
             exampleVi = values.exampleVi.nullIfBlank(),
             synonym = values.synonym.nullIfBlank(),
             description = values.description.nullIfBlank(),
-            imageUri = values.imageUri.nullIfBlank()
+            imageUri = newImageUri
         )
         dao.updateWithMeanings(word, values.cleanMeanings())
+        if (old.imageUri != null && old.imageUri != newImageUri) {
+            WordImageStore.delete(old.imageUri)
+        }
     }
 
     suspend fun toggleMastered(wordId: Long) {
@@ -103,7 +108,9 @@ class WordRepository(
 
     suspend fun delete(wordId: Long) {
         guard.requireWord(wordId)
+        val imageUri = dao.getWithMeanings(wordId)?.word?.imageUri
         dao.deleteById(wordId)
+        WordImageStore.delete(imageUri)
     }
 
     private companion object {

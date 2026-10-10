@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import com.vocatclone.app.data.image.WordImageStore
 import kotlinx.coroutines.launch
@@ -32,13 +33,18 @@ fun rememberWordImagePicker(onPicked: (path: String) -> Unit): WordImagePicker {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // Giữ URI của ảnh sắp chụp, vì contract chỉ báo thành công/thất bại chứ không trả URI về.
-    val pendingCameraUri = remember { mutableStateOf<Uri?>(null) }
+    // Giữ URI của ảnh sắp chụp qua thay đổi cấu hình (xoay màn hình khi mở app camera).
+    val pendingCameraUri = rememberSaveable { mutableStateOf<Uri?>(null) }
 
     val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
         val uri = pendingCameraUri.value
         pendingCameraUri.value = null
-        if (saved && uri != null) WordImageStore.pathOf(context, uri)?.let(onPicked)
+        val path = if (saved && uri != null) WordImageStore.pathOf(context, uri) else null
+        if (path != null) {
+            onPicked(path)
+        } else {
+            WordImageStore.discardCameraTarget(context, uri)
+        }
     }
 
     val galleryLauncher = rememberLauncherForActivityResult(

@@ -1,5 +1,6 @@
 package com.vocatclone.app.data.repository
 
+import com.vocatclone.app.data.image.WordImageStore
 import com.vocatclone.app.data.local.AppDatabase
 import com.vocatclone.app.data.local.entity.BookshelfEntity
 import com.vocatclone.app.ui.bookcase.ShelfOption
@@ -56,10 +57,13 @@ class BookshelfRepository(
         shelfDao.update(shelf.copy(name = clean))
     }
 
-    /** Xóa tủ sách; các bộ từ vựng, từ và nghĩa bên trong bị xóa theo (ON DELETE CASCADE). */
+    /** Xóa tủ sách; các bộ từ vựng, từ và nghĩa bên trong bị xóa theo (ON DELETE CASCADE), kèm dọn file ảnh. */
     suspend fun deleteShelf(shelfId: Long) {
         guard.requireShelf(shelfId)
-        shelfDao.getById(shelfId)?.let { shelfDao.delete(it) }
+        val shelf = shelfDao.getById(shelfId) ?: return
+        val images = wordDao.getImageUrisByShelf(shelfId)
+        shelfDao.delete(shelf)
+        images.forEach(WordImageStore::delete)
     }
 
     /**

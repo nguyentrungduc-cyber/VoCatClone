@@ -29,17 +29,17 @@ class TranslationRepository(private val api: TranslationApi = TranslationApi) {
 
     /**
      * Đổi tên ngôn ngữ trên giao diện sang mã ISO. null nghĩa là chưa hỗ trợ ngôn ngữ đó,
-     * khi đó người dùng vẫn gõ nghĩa tay như thường.
+     * khi đó người dùng vẫn gõ nghĩa tay như thường. Hỗ trợ cả nhãn tiếng Việt cũ để tương thích dữ liệu đã lưu.
      */
-    private fun languageCode(displayName: String): String? = when (displayName.trim()) {
-        "English (US)", "English (UK)" -> "en"
-        "Vietnamese" -> "vi"
-        "Korean" -> "ko"
-        "Japanese" -> "ja"
-        "Chinese (Simplified)" -> "zh"
-        "French" -> "fr"
-        "German" -> "de"
-        "Spanish" -> "es"
+    internal fun languageCode(displayName: String): String? = when (displayName.trim()) {
+        "English (US)", "English (UK)", "Tiếng Anh (Mỹ)", "Tiếng Anh (Anh)" -> "en"
+        "Vietnamese", "Tiếng Việt" -> "vi"
+        "Korean", "Tiếng Hàn" -> "ko"
+        "Japanese", "Tiếng Nhật" -> "ja"
+        "Chinese (Simplified)", "Tiếng Trung (Giản thể)" -> "zh"
+        "French", "Tiếng Pháp" -> "fr"
+        "German", "Tiếng Đức" -> "de"
+        "Spanish", "Tiếng Tây Ban Nha" -> "es"
         else -> null
     }
 }

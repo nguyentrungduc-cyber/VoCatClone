@@ -49,6 +49,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -124,7 +126,7 @@ fun ProfileScreen(
             ProfileRow(
                 icon = Icons.Outlined.Person,
                 title = "Account",
-                value = if (userEmail != null) "GOOGLE" else "Login Required",
+                value = userEmail ?: "Login Required",
                 onClick = onAccountClick
             )
             ProfileRow(
@@ -279,10 +281,21 @@ private fun ProfileRow(
             text = title,
             style = MaterialTheme.typography.titleLarge,
             color = colors.onSurface,
-            modifier = Modifier.weight(1f)
+            maxLines = 1
         )
         if (value.isNotEmpty()) {
-            Text(text = value, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+        } else {
+            Spacer(Modifier.weight(1f))
         }
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
