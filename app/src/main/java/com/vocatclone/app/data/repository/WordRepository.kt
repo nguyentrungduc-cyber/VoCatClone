@@ -1,7 +1,9 @@
 package com.vocatclone.app.data.repository
 
+import androidx.room.withTransaction
 import com.vocatclone.app.data.image.WordImageStore
 import com.vocatclone.app.data.local.AppDatabase
+import com.vocatclone.app.data.local.entity.ReviewLogEntity
 import com.vocatclone.app.data.local.entity.WordEntity
 import com.vocatclone.app.data.local.entity.WordWithMeanings
 import com.vocatclone.app.ui.bookcase.WordItemUi
@@ -15,11 +17,12 @@ import kotlinx.coroutines.flow.map
 
 /** Từ vựng và các nghĩa của nó. Mọi thao tác ghi đi qua [WordDao] (có transaction cho từ + nghĩa). */
 class WordRepository(
-    db: AppDatabase,
+    private val db: AppDatabase,
     private val guard: OwnershipGuard = OwnershipGuard(db)
 ) {
 
     private val dao = db.wordDao()
+    private val reviewLogDao = db.reviewLogDao()
 
     // ---------- Đọc ----------
 
@@ -94,15 +97,30 @@ class WordRepository(
         dao.toggleMastered(wordId)
     }
 
-    /** Ghi nhận kết quả một lượt ôn cho các từ thuộc tài khoản đang đăng nhập. */
+    /**
+     * Ghi nhận kết quả một lượt ôn cho các từ thuộc tài khoản đang đăng nhập:
+     * đồng thời cập nhật thống kê nhanh trên bảng `words` và chèn nhật ký chi tiết vào `review_logs`.
+     */
     suspend fun recordSessionReviews(
         results: Map<Long, Boolean>,
         updateMastered: Boolean,
+        quizMode: String = "MULTIPLE_CHOICE",
         reviewedAt: Long = System.currentTimeMillis()
     ) {
         val ownedResults = results.filterKeys { wordId -> wordId > 0L && guard.ownsWord(wordId) }
         if (ownedResults.isNotEmpty()) {
-            dao.recordSessionReviews(ownedResults, updateMastered, reviewedAt)
+            val logs = ownedResults.map { (wordId, passed) ->
+                ReviewLogEntity(
+                    wordId = wordId,
+                    quizMode = quizMode,
+                    isCorrect = passed,
+                    reviewedAt = reviewedAt
+                )
+            }
+            db.withTransaction {
+                dao.recordSessionReviews(ownedResults, updateMastered, reviewedAt)
+                reviewLogDao.insertAll(logs)
+            }
         }
     }
 
