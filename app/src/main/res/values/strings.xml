@@ -167,7 +167,7 @@
     <string name="quiz_tab_others">Others</string>
     <string name="quiz_study_method">Study method</string>
     <string name="quiz_method_classic">Classic</string>
-    <string name="quiz_method_fsrs">FSRS</string>
+    <string name="quiz_method_fsrs">Adaptive</string>
     <string name="quiz_method_classic_desc">Choose the scope and number of questions, and study as much as you like.</string>
     <string name="quiz_method_fsrs_desc">Prioritize words you often miss or haven\'t reviewed recently.</string>
     <string name="quiz_limit_title">Limit the number of quiz</string>

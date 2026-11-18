@@ -39,6 +39,7 @@ import com.vocatclone.app.ui.quiz.FlashcardSessionScreen
 import com.vocatclone.app.ui.quiz.MultipleChoiceScreen
 import com.vocatclone.app.ui.quiz.QuizMode
 import com.vocatclone.app.ui.quiz.QuizRoute
+import com.vocatclone.app.ui.quiz.QuizStudyMethod
 import com.vocatclone.app.ui.quiz.QuizViewModel
 import com.vocatclone.app.ui.settings.SettingsRoute
 import com.vocatclone.app.ui.settings.SettingsStore
@@ -268,7 +269,9 @@ fun AppNavHost(
                             config = session.config,
                             onToggleMastered = { card -> quizViewModel.toggleMastered(card.id) },
                             onSetMastered = { card, mastered -> quizViewModel.setMastered(card.id, mastered) },
-                            onSessionComplete = { results -> quizViewModel.recordSessionReviews(results, updateMastered) }
+                            onSessionComplete = { results ->
+                                quizViewModel.recordSessionReviews(results, updateMastered, QuizMode.FLASH_CARD)
+                            }
                         )
                         QuizMode.MULTIPLE_CHOICE -> MultipleChoiceScreen(
                             title = session.title,
@@ -279,9 +282,13 @@ fun AppNavHost(
                             autoRead = session.config.autoRead,
                             sourceLang = session.sourceLang,
                             autoGrade = updateMastered,
+                            distractorPool = session.distractorPool,
+                            adaptiveDistractors = session.config.studyMethod == QuizStudyMethod.FSRS,
                             onToggleMastered = { card -> quizViewModel.toggleMastered(card.id) },
                             onSetMastered = { card, mastered -> quizViewModel.setMastered(card.id, mastered) },
-                            onSessionComplete = { results -> quizViewModel.recordSessionReviews(results, updateMastered) }
+                            onSessionComplete = { results ->
+                                quizViewModel.recordSessionReviews(results, updateMastered, QuizMode.MULTIPLE_CHOICE)
+                            }
                         )
                         QuizMode.DICTATION -> DictationScreen(
                             title = session.title,
@@ -291,7 +298,9 @@ fun AppNavHost(
                             sourceLang = session.sourceLang,
                             onToggleMastered = { card -> quizViewModel.toggleMastered(card.id) },
                             onSetMastered = { card, mastered -> quizViewModel.setMastered(card.id, mastered) },
-                            onSessionComplete = { results -> quizViewModel.recordSessionReviews(results, updateMastered) }
+                            onSessionComplete = { results ->
+                                quizViewModel.recordSessionReviews(results, updateMastered, QuizMode.DICTATION)
+                            }
                         )
                         QuizMode.BLINKER -> LaunchedEffect(Unit) { exit() }
                     }

@@ -80,12 +80,14 @@ enum class QuizVoiceTarget {
     DESCRIPTION
 }
 
-/** Gói dữ liệu khởi chạy một phiên làm bài (tiêu đề + cấu hình + danh sách thẻ). */
+/** Gói dữ liệu khởi chạy một phiên làm bài (tiêu đề + cấu hình + danh sách thẻ + kho từ làm đáp án nhiễu). */
 data class ActiveQuizSession(
     val title: String,
     val config: QuizSetupConfig,
     val cards: List<FlashcardItem>,
-    val sourceLang: String = "English (US)"
+    val sourceLang: String = "English (US)",
+    /** Toàn bộ thẻ trong các bộ từ đã chọn (kể cả khi giới hạn số câu hỏi) để sinh đủ đáp án nhiễu chất lượng. */
+    val distractorPool: List<FlashcardItem> = cards
 )
 
 /**

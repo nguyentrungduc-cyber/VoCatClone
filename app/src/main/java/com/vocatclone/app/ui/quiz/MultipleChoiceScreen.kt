@@ -29,18 +29,28 @@ import kotlinx.coroutines.delay
 
 /**
  * Sinh danh sách lựa chọn cho một câu Trắc nghiệm gồm đáp án đúng [target] và tối đa `maxChoices - 1`
- * đáp án nhiễu lấy ngẫu nhiên từ [pool] (loại bỏ nghĩa trống hoặc trùng với [target]), sau đó xáo trộn.
+ * đáp án nhiễu từ [pool]. Khi [adaptive] = true, ưu tiên các từ nhiễu có cùng từ loại và khoảng cách
+ * chỉnh sửa Levenshtein gần với [target] nhất (đồng thời loại trừ mọi từ có chung nghĩa đơn lẻ).
  */
 internal fun buildMultipleChoiceOptions(
     target: FlashcardItem,
     pool: List<FlashcardItem>,
     maxChoices: Int = 4,
+    adaptive: Boolean = false,
     random: Random = Random.Default
 ): List<FlashcardItem> {
+    if (adaptive) {
+        return AdaptiveQuizEngine.buildSmartMultipleChoiceOptions(target, pool, maxChoices, random)
+    }
+    val targetMeanings = AdaptiveQuizEngine.normalizedMeaningSet(target.meaning)
     val targetMeaningKey = target.meaning.trim().lowercase()
     val distractors = pool
         .asSequence()
-        .filter { it.meaning.isNotBlank() && it.meaning.trim().lowercase() != targetMeaningKey }
+        .filter { candidate ->
+            candidate.meaning.isNotBlank() &&
+                candidate.meaning.trim().lowercase() != targetMeaningKey &&
+                AdaptiveQuizEngine.normalizedMeaningSet(candidate.meaning).none { it in targetMeanings }
+        }
         .distinctBy { it.meaning.trim().lowercase() }
         .toList()
         .shuffled(random)
@@ -64,6 +74,8 @@ fun MultipleChoiceScreen(
     autoRead: Boolean = false,
     sourceLang: String = "English (US)",
     autoGrade: Boolean = true,
+    distractorPool: List<FlashcardItem> = cards,
+    adaptiveDistractors: Boolean = false,
     onToggleMastered: ((FlashcardItem) -> Unit)? = null,
     onSetMastered: ((FlashcardItem, Boolean) -> Unit)? = null,
     onSessionComplete: ((Map<Long, Boolean>) -> Unit)? = null
@@ -94,9 +106,10 @@ fun MultipleChoiceScreen(
         onSetMastered?.invoke(card, mastered)
     }
 
-    // Đáp án nhiễu lấy từ toàn bộ bộ từ, chỉ trộn một lần cho mỗi lượt
-    val options = remember(deck, cards) {
-        deck.map { card -> buildMultipleChoiceOptions(card, cards) }
+    // Đáp án nhiễu lấy từ kho từ của phạm vi đã chọn, chỉ trộn một lần cho mỗi lượt
+    val options = remember(deck, distractorPool, adaptiveDistractors) {
+        val effectivePool = distractorPool.ifEmpty { cards }
+        deck.map { card -> buildMultipleChoiceOptions(card, effectivePool, adaptive = adaptiveDistractors) }
     }
 
     fun restart(newDeck: List<FlashcardItem>) {

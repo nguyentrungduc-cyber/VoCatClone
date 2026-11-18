@@ -45,6 +45,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
     private val shelfRepo = BookshelfRepository(db)
     private val wordRepo = WordRepository(db)
     private val wordDao = db.wordDao()
+    private val reviewLogDao = db.reviewLogDao()
 
     private val realShelves: StateFlow<List<BookshelfUi>> = auth.uidFlow
         .flatMapLatest { uid -> if (uid == null) flowOf(emptyList()) else shelfRepo.observeShelves(uid) }
@@ -152,18 +153,53 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                     (!item.word.isMastered && finalConfig.includeUnmastered)
             }
 
-            val sortedWords = when (finalConfig.sortOrder) {
-                QuizSortOrder.LATEST -> rawWords.sortedByDescending { it.word.createdAt }
-                QuizSortOrder.OLDEST -> rawWords.sortedBy { it.word.createdAt }
-                QuizSortOrder.A_Z -> rawWords.sortedBy { it.word.term.lowercase() }
-                QuizSortOrder.Z_A -> rawWords.sortedByDescending { it.word.term.lowercase() }
-                QuizSortOrder.RANDOM -> rawWords.shuffled()
-            }.let { list ->
-                if (finalConfig.isLimitless) list else list.take(finalConfig.customLimit.coerceAtLeast(1))
+            val allScopedCards = rawWords.map { it.toFlashcardItem() }
+            val desiredCount = if (finalConfig.isLimitless) {
+                rawWords.size
+            } else {
+                finalConfig.customLimit.coerceAtLeast(1)
             }
 
-            val cards = sortedWords.map { it.toFlashcardItem() }.ifEmpty { sampleCards }
-            onReady(ActiveQuizSession(title = title, config = finalConfig, cards = cards, sourceLang = sourceLang))
+            val selectedWords = if (finalConfig.studyMethod == QuizStudyMethod.FSRS && rawWords.isNotEmpty()) {
+                // Chế độ Thích ứng (Adaptive): tính độ khó d từ bảng review_logs và bốc câu theo trọng số
+                val now = System.currentTimeMillis()
+                val attemptsByWord = rawWords
+                    .map { it.word.id }
+                    .chunked(SQLITE_IN_CLAUSE_LIMIT)
+                    .flatMap { chunk -> reviewLogDao.getByWordIds(chunk) }
+                    .groupBy(
+                        keySelector = { it.wordId },
+                        valueTransform = { ReviewAttempt(it.wordId, it.isCorrect, it.reviewedAt) }
+                    )
+                AdaptiveQuizEngine.selectQuestionsAdaptive(
+                    candidates = rawWords,
+                    count = desiredCount,
+                    wordIdOf = { it.word.id },
+                    isMasteredOf = { it.word.isMastered },
+                    attemptsByWordId = attemptsByWord,
+                    nowMillis = now
+                )
+            } else {
+                when (finalConfig.sortOrder) {
+                    QuizSortOrder.LATEST -> rawWords.sortedByDescending { it.word.createdAt }
+                    QuizSortOrder.OLDEST -> rawWords.sortedBy { it.word.createdAt }
+                    QuizSortOrder.A_Z -> rawWords.sortedBy { it.word.term.lowercase() }
+                    QuizSortOrder.Z_A -> rawWords.sortedByDescending { it.word.term.lowercase() }
+                    QuizSortOrder.RANDOM -> rawWords.shuffled()
+                }.take(desiredCount)
+            }
+
+            val cards = selectedWords.map { it.toFlashcardItem() }.ifEmpty { sampleCards }
+            val pool = allScopedCards.ifEmpty { cards }
+            onReady(
+                ActiveQuizSession(
+                    title = title,
+                    config = finalConfig,
+                    cards = cards,
+                    sourceLang = sourceLang,
+                    distractorPool = pool
+                )
+            )
         }
     }
 
@@ -177,11 +213,15 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { wordDao.setMastered(wordId, mastered) }
     }
 
-    fun recordSessionReviews(results: Map<Long, Boolean>, updateMastered: Boolean) {
+    fun recordSessionReviews(
+        results: Map<Long, Boolean>,
+        updateMastered: Boolean,
+        quizMode: QuizMode = QuizMode.MULTIPLE_CHOICE
+    ) {
         val valid = results.filterKeys { it > 0L }
         if (valid.isEmpty()) return
         viewModelScope.launch {
-            runCatching { wordRepo.recordSessionReviews(valid, updateMastered) }
+            runCatching { wordRepo.recordSessionReviews(valid, updateMastered, quizMode = quizMode.name) }
         }
     }
 
@@ -210,6 +250,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     private companion object {
+        const val SQLITE_IN_CLAUSE_LIMIT = 500
         const val DEMO_BOOKCASE_ID = -1L
         const val DEMO_BOOKCASE_NAME = "Từ vựng mẫu"
         val DEMO_SHELVES = listOf(
