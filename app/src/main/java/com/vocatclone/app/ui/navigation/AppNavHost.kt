@@ -32,6 +32,7 @@ import com.vocatclone.app.ui.welcome.WelcomeScreen
 import com.vocatclone.app.ui.word.WordDetailRoute
 import com.vocatclone.app.ui.word.WordFormRoute
 import kotlinx.coroutines.delay
+import com.vocatclone.app.ui.profile.AccountScreen
 
 /** Thời gian hiện màn Splash (mili giây). */
 private const val SPLASH_DURATION_MS = 1200L
@@ -104,6 +105,17 @@ fun AppNavHost(
             )
         }
 
+        composable(Routes.ACCOUNT) {
+            AccountScreen(
+                userEmail = userEmail.orEmpty(),
+                onBackClick = { navController.popBackStack() },
+                onSignOutClick = {
+                    // call your sign-out function here
+                    navController.popBackStack()
+                }
+            )
+        }
+
         composable(Routes.REGISTER) {
             val viewModel: AuthViewModel = viewModel()
             val uiState by viewModel.uiState.collectAsState()
@@ -134,6 +146,9 @@ fun AppNavHost(
                 },
                 onAccountClick = {
                     if (userEmail == null) navController.navigate(Routes.LOGIN) { launchSingleTop = true }
+                    else {
+                        navController.navigate(Routes.ACCOUNT) { launchSingleTop = true }
+                    }
                 },
                 onRegisterClick = { navController.navigate(Routes.REGISTER) { launchSingleTop = true } },
                 vocabulary = { m ->

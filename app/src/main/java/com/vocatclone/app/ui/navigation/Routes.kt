@@ -38,4 +38,6 @@ object Routes {
     /** Thêm từ vào [bookcaseId]; truyền [wordId] để Sửa từ đó. */
     fun wordForm(bookcaseId: Long, wordId: Long? = null) =
         if (wordId == null) "word_form/$bookcaseId" else "word_form/$bookcaseId?$ARG_WORD_ID=$wordId"
+
+    const val ACCOUNT = "account"
 }
