@@ -33,6 +33,7 @@ import com.vocatclone.app.ui.bookcase.BookcaseDetailRoute
 import com.vocatclone.app.ui.bookcase.BookcaseFormRoute
 import com.vocatclone.app.ui.home.HomeRoute
 import com.vocatclone.app.ui.quiz.ActiveQuizSession
+import com.vocatclone.app.ui.quiz.AutoMarkingMode
 import com.vocatclone.app.ui.quiz.DictationScreen
 import com.vocatclone.app.ui.quiz.FlashcardSessionScreen
 import com.vocatclone.app.ui.quiz.MultipleChoiceScreen
@@ -254,7 +255,10 @@ fun AppNavHost(
                             cards = session.cards,
                             onExit = exit,
                             autoRead = session.config.autoRead,
-                            sourceLang = session.sourceLang
+                            sourceLang = session.sourceLang,
+                            config = session.config,
+                            onToggleMastered = { card -> quizViewModel.toggleMastered(card.id) },
+                            onSetMastered = { card, mastered -> quizViewModel.setMastered(card.id, mastered) }
                         )
                         QuizMode.MULTIPLE_CHOICE -> MultipleChoiceScreen(
                             title = session.title,
@@ -264,7 +268,9 @@ fun AppNavHost(
                             delaySeconds = session.config.delaySeconds,
                             autoRead = session.config.autoRead,
                             sourceLang = session.sourceLang,
-                            onToggleMastered = { card -> quizViewModel.toggleMastered(card.id) }
+                            autoGrade = session.config.autoMarking != AutoMarkingMode.OFF,
+                            onToggleMastered = { card -> quizViewModel.toggleMastered(card.id) },
+                            onSetMastered = { card, mastered -> quizViewModel.setMastered(card.id, mastered) }
                         )
                         QuizMode.DICTATION -> DictationScreen(
                             title = session.title,
