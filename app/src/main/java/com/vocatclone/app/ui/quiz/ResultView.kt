@@ -9,7 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -29,21 +29,54 @@ internal fun ColumnScope.ResultView(
     wrong: List<FlashcardItem>,
     onRetryWrong: () -> Unit,
     onRetry: () -> Unit,
-    onExit: () -> Unit
+    onExit: () -> Unit,
+    masteredWords: Set<String>? = null,
+    onToggleMastered: ((FlashcardItem) -> Unit)? = null,
+    sourceLang: String = "English (US)"
 ) {
-    val speak = rememberSpeaker()
-    val marks = rememberWordMarks()
+    val speak = rememberSpeaker(sourceLang)
+    var localMastered by remember(deck) {
+        mutableStateOf(deck.filter { it.isMastered }.map { it.word }.toSet())
+    }
+    val currentMastered = masteredWords ?: localMastered
+    val toggle: (FlashcardItem) -> Unit = { card ->
+        if (onToggleMastered != null) {
+            onToggleMastered(card)
+        } else {
+            localMastered = if (card.word in localMastered) localMastered - card.word else localMastered + card.word
+        }
+    }
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
         ScoreRing(deck.size - wrong.size, deck.size)
         deck.forEachIndexed { i, card ->
             HorizontalDivider()
-            ResultItem(i + 1, bookName, card, if (card in wrong) UnknownColor else KnownColor, marks) { speak(card.word) }
+            ResultItem(
+                number = i + 1,
+                bookName = bookName,
+                card = card,
+                color = if (card in wrong) UnknownColor else KnownColor,
+                isMastered = card.word in currentMastered,
+                onToggleMastered = { toggle(card) },
+                onSpeak = { speak(card.word) }
+            )
         }
     }
     HorizontalDivider()
     ResultButton("Thử lại!", MaterialTheme.colorScheme.onSurface, onRetry)
     if (wrong.isNotEmpty()) ResultButton("Làm lại ${wrong.size} câu sai", UnknownColor, onRetryWrong)
     else ResultButton("Thoát bài kiểm tra", MaterialTheme.colorScheme.onSurface, onExit)
+}
+
+@Composable
+internal fun MasteredButton(isMastered: Boolean, onClick: () -> Unit) {
+    val color = if (isMastered) KnownColor else MaterialTheme.colorScheme.outline
+    OutlinedIconButton(onClick = onClick, border = BorderStroke(2.dp, color)) {
+        Icon(
+            Icons.Outlined.Pets,
+            if (isMastered) "Đã thuộc" else "Chưa thuộc",
+            tint = color
+        )
+    }
 }
 
 @Composable
@@ -81,11 +114,19 @@ private fun ScoreRing(correct: Int, total: Int) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ResultItem(number: Int, bookName: String, card: FlashcardItem, color: Color, marks: WordMarks, onSpeak: () -> Unit) {
+private fun ResultItem(
+    number: Int,
+    bookName: String,
+    card: FlashcardItem,
+    color: Color,
+    isMastered: Boolean,
+    onToggleMastered: () -> Unit,
+    onSpeak: () -> Unit
+) {
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("$number.  $bookName", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            MarkButton(marks[card.word]) { marks.cycle(card.word) }
+            MasteredButton(isMastered, onToggleMastered)
             IconButton(onClick = onSpeak) {
                 Icon(Icons.Outlined.VolumeUp, "Phát âm")
             }

@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 data class BookcaseDetailState(
     val bookcaseId: Long = -1L,
     val bookcaseName: String = "",
+    val sourceLang: String = "English (US)",
     val words: List<WordItemUi> = emptyList(),
     /** Các tủ sách + bộ từ vựng để chọn khi "Chuyển sang bộ khác". */
     val moveTargets: List<BookshelfUi> = emptyList(),
@@ -56,6 +57,7 @@ class BookcaseDetailViewModel(application: Application) : AndroidViewModel(appli
                 BookcaseDetailState(
                     bookcaseId = id,
                     bookcaseName = bookcase?.name.orEmpty(),
+                    sourceLang = bookcase?.sourceLang ?: "English (US)",
                     words = words,
                     moveTargets = shelves,
                     exists = bookcase != null

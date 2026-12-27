@@ -23,7 +23,9 @@ data class FlashcardItem(
     val meaning: String,
     val phonetic: String = "",
     val type: String = "",
-    val synonyms: List<String> = emptyList()
+    val synonyms: List<String> = emptyList(),
+    val id: Long = 0L,
+    val isMastered: Boolean = false
 )
 
 val sampleCards = listOf(
@@ -39,13 +41,19 @@ internal val UnknownColor = Color(0xFFE0B400)
 fun FlashcardSessionScreen(
     title: String,
     cards: List<FlashcardItem>,
-    onExit: () -> Unit
+    onExit: () -> Unit,
+    autoRead: Boolean = false,
+    sourceLang: String = "English (US)"
 ) {
-    val speak = rememberSpeaker()
+    val speak = rememberSpeaker(sourceLang)
     var deck by remember { mutableStateOf(cards) }
     var index by remember { mutableIntStateOf(0) }
     var revealed by remember { mutableStateOf(false) }
     var wrong by remember { mutableStateOf(listOf<FlashcardItem>()) }
+
+    LaunchedEffect(deck, index, autoRead) {
+        if (autoRead && index < deck.size) speak(deck[index].word)
+    }
 
     fun restart(newDeck: List<FlashcardItem>) {
         deck = newDeck; index = 0; revealed = false; wrong = emptyList()
@@ -57,7 +65,7 @@ fun FlashcardSessionScreen(
         revealed = false
     }
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onExit) { Icon(Icons.Outlined.ArrowBackIosNew, "Thoát") }
             Text(
@@ -99,7 +107,7 @@ fun FlashcardSessionScreen(
                 }
             }
         } else {
-            ResultView(title, deck, wrong, { restart(wrong) }, { restart(cards) }, onExit)
+            ResultView(title, deck, wrong, { restart(wrong) }, { restart(cards) }, onExit, sourceLang = sourceLang)
         }
     }
 }

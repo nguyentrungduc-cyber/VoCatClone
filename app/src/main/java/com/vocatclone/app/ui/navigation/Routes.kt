@@ -15,6 +15,7 @@ object Routes {
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val MAIN = "main"
+    const val QUIZ_SESSION = "quiz_session"
 
     // Tên tham số
     const val ARG_BOOKCASE_ID = "bookcaseId"

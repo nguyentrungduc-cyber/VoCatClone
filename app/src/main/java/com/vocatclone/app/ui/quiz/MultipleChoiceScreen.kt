@@ -23,15 +23,29 @@ fun MultipleChoiceScreen(
     cards: List<FlashcardItem>,
     onExit: () -> Unit,
     autoNext: Boolean = true,
-    delaySeconds: Float = 1f
+    delaySeconds: Float = 1f,
+    autoRead: Boolean = false,
+    sourceLang: String = "English (US)",
+    onToggleMastered: ((FlashcardItem) -> Unit)? = null
 ) {
-    val speak = rememberSpeaker()
-    val marks = rememberWordMarks()
+    val speak = rememberSpeaker(sourceLang)
+    var masteredWords by remember(cards) {
+        mutableStateOf(cards.filter { it.isMastered }.map { it.word }.toSet())
+    }
     var deck by remember { mutableStateOf(cards) }
     var index by remember { mutableIntStateOf(0) }
     // Các nghĩa đã bấm ở từng câu
     var answers by remember { mutableStateOf(mapOf<Int, Set<String>>()) }
     var pending by remember { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(deck, index, autoRead) {
+        if (autoRead && index < deck.size) speak(deck[index].word)
+    }
+
+    fun toggleMastered(card: FlashcardItem) {
+        masteredWords = if (card.word in masteredWords) masteredWords - card.word else masteredWords + card.word
+        onToggleMastered?.invoke(card)
+    }
     // Đáp án nhiễu lấy từ toàn bộ bộ từ, chỉ trộn một lần cho mỗi lượt
     val options = remember(deck) {
         deck.map { card ->
@@ -56,7 +70,7 @@ fun MultipleChoiceScreen(
         pending = null
     }
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onExit) { Icon(Icons.Outlined.ArrowBackIosNew, "Thoát") }
             Text(
@@ -111,7 +125,7 @@ fun MultipleChoiceScreen(
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                MarkButton(marks[card.word]) { marks.cycle(card.word) }
+                MasteredButton(card.word in masteredWords) { toggleMastered(card) }
                 OutlinedIconButton(onClick = { go(index - 1) }, enabled = index > 0) {
                     Icon(Icons.Outlined.ChevronLeft, "Câu trước")
                 }
@@ -125,7 +139,17 @@ fun MultipleChoiceScreen(
         } else {
             // Chỉ tính đúng khi bấm trúng ngay lần đầu
             val wrong = deck.filterIndexed { i, card -> answers[i] != setOf(card.meaning) }
-            ResultView(title, deck, wrong, { restart(wrong) }, { restart(cards) }, onExit)
+            ResultView(
+                bookName = title,
+                deck = deck,
+                wrong = wrong,
+                onRetryWrong = { restart(wrong) },
+                onRetry = { restart(cards) },
+                onExit = onExit,
+                masteredWords = masteredWords,
+                onToggleMastered = ::toggleMastered,
+                sourceLang = sourceLang
+            )
         }
     }
 }

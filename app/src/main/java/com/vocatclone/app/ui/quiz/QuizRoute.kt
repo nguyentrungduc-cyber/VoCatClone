@@ -15,7 +15,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 @Composable
 fun QuizRoute(
     modifier: Modifier = Modifier,
-    onStartQuiz: (QuizSetupConfig) -> Unit = {},
+    onStartSession: (ActiveQuizSession) -> Unit = {},
     onResumeQuiz: (QuizMode) -> Unit = {},
     viewModel: QuizViewModel = viewModel()
 ) {
@@ -58,7 +58,7 @@ fun QuizRoute(
             onResetScope = viewModel::resetScope,
             onStartQuiz = { finalConfig ->
                 viewModel.dismissDialog()
-                onStartQuiz(finalConfig)
+                viewModel.startQuiz(finalConfig, onStartSession)
             },
             onDismiss = viewModel::dismissDialog
         )

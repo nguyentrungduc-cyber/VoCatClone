@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.vocatclone.app.ui.components.rememberWordSpeaker
 
 /**
  * Nối [WordDetailViewModel] vào [WordDetailScreen]: xem đầy đủ một từ (tự cập nhật khi từ đổi) và xóa từ
@@ -28,6 +29,7 @@ fun WordDetailRoute(
 ) {
     LaunchedEffect(wordId) { viewModel.start(wordId) }
     val state by viewModel.state.collectAsState()
+    val speak = rememberWordSpeaker(state.sourceLang)
 
     // Từ đã bị xóa (ở đây hoặc ở màn khác): đóng màn.
     LaunchedEffect(state.isDeleted) { if (state.isDeleted) onBack() }
@@ -43,6 +45,7 @@ fun WordDetailRoute(
             word = word,
             modifier = modifier,
             onBack = onBack,
+            onSpeak = { speak(word.term) },
             onToggleMastered = viewModel::toggleMastered,
             currentBookcaseId = state.bookcaseId,
             moveTargets = state.moveTargets,
