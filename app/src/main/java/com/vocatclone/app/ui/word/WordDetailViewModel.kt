@@ -25,6 +25,7 @@ data class WordDetailState(
     val word: WordDetailUi? = null,
     val bookcaseId: Long = NO_BOOKCASE,
     val bookcaseName: String = "",
+    val sourceLang: String = "English (US)",
     val moveTargets: List<BookshelfUi> = emptyList(),
     /** true sau khi từ bị xóa -> màn hình nên đóng. */
     val isDeleted: Boolean = false
@@ -63,6 +64,7 @@ class WordDetailViewModel(application: Application) : AndroidViewModel(applicati
                             word = word,
                             bookcaseId = bookcaseId,
                             bookcaseName = bookcase?.name.orEmpty(),
+                            sourceLang = bookcase?.sourceLang ?: "English (US)",
                             moveTargets = shelves
                         )
                     }
