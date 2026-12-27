@@ -38,10 +38,7 @@ enum class QuizSortOrder { LATEST, OLDEST, A_Z, Z_A, RANDOM }
 enum class AutoMarkingMode { OFF, BY_ANSWER, FSRS }
 
 /** Ký tự phân cách khi người dùng nhập nhiều đáp án ở chế độ Nghe Chép Chính Tả. */
-enum class InputSeparator(val label: String, val hint: String) {
-    ENTER("Enter", "Các giá trị được phân tách bằng phím Enter. Nhấn Enter ở ô trống để nộp bài."),
-    COMMA("Dấu phẩy", "Các giá trị được phân tách bằng dấu phẩy. Nhấn Enter để nộp bài.")
-}
+enum class InputSeparator { ENTER, COMMA }
 
 /** Quy tắc chấm điểm khi một từ có nhiều nghĩa/từ đồng nghĩa ở chế độ Nghe Chép Chính Tả. */
 enum class GradingRule(val label: String) {
@@ -57,7 +54,7 @@ enum class GradingRule(val label: String) {
  * (VoCat gốc còn có Gender, Derivative, Similar, Antonym nhưng database của nhóm không lưu các cột đó
  * nên lược bỏ để mọi tùy chọn trên giao diện đều khớp dữ liệu thật.)
  */
-enum class QuizWordField(val canBeTarget: Boolean = true, val canBeSpoken: Boolean = true) {
+enum class QuizWordField(val canBeTarget: Boolean = true) {
     WORD,
     MEANING,
     PRONUNCIATION,
@@ -66,7 +63,7 @@ enum class QuizWordField(val canBeTarget: Boolean = true, val canBeSpoken: Boole
     EXAMPLE_TRANSLATION,
     SYNONYM,
     DESCRIPTION,
-    IMAGE(canBeTarget = false, canBeSpoken = false)
+    IMAGE(canBeTarget = false)
 }
 
 /** Đối tượng đọc phát âm TTS trong tab Voice (ngoài các trường cụ thể của từ còn có Mặt hỏi / Mặt đáp). */
@@ -141,7 +138,7 @@ data class QuizSetupConfig(
 /** Danh sách phẳng tất cả bộ từ vựng đang có trong các tủ sách. */
 fun List<BookshelfUi>.allBookcases(): List<BookcaseUi> = flatMap { it.bookcases }
 
-/** Các bộ từ vựng đang nằm trong phạm vi được chọn của [config]. */
+/** Các bộ từ vựng đang nằm trong phạm vi được chọn của [QuizSetupConfig]. */
 fun QuizSetupConfig.selectedBookcases(shelves: List<BookshelfUi>): List<BookcaseUi> =
     shelves.allBookcases().filter { it.id in selectedBookcaseIds }
 
