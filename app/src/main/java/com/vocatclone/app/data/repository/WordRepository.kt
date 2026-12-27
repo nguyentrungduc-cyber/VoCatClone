@@ -94,6 +94,18 @@ class WordRepository(
         dao.toggleMastered(wordId)
     }
 
+    /** Ghi nhận kết quả một lượt ôn cho các từ thuộc tài khoản đang đăng nhập. */
+    suspend fun recordSessionReviews(
+        results: Map<Long, Boolean>,
+        updateMastered: Boolean,
+        reviewedAt: Long = System.currentTimeMillis()
+    ) {
+        val ownedResults = results.filterKeys { wordId -> wordId > 0L && guard.ownsWord(wordId) }
+        if (ownedResults.isNotEmpty()) {
+            dao.recordSessionReviews(ownedResults, updateMastered, reviewedAt)
+        }
+    }
+
     /** Chuyển từ sang bộ khác. Cả từ và bộ đích đều phải thuộc tài khoản đang đăng nhập. */
     suspend fun moveToBookcase(wordId: Long, targetBookcaseId: Long) {
         guard.requireWord(wordId)

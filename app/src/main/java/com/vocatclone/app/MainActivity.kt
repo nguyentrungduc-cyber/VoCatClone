@@ -45,9 +45,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainApp(
     userEmail: String? = null,
+    vocabNotificationOn: Boolean = false,
     onSignOut: () -> Unit = {},
     onAccountClick: () -> Unit = {},
     onRegisterClick: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onOpenStats: () -> Unit = {},
     /** Nội dung tab Vocabulary. Mặc định là Home rỗng để Preview chạy được mà không cần database. */
     vocabulary: @Composable (Modifier) -> Unit = { m -> HomeScreen(modifier = m) },
     /** Nội dung tab Quiz. Mặc định là QuizScreen tĩnh để Preview chạy được mà không cần database. */
@@ -66,7 +69,12 @@ fun MainApp(
             MainTab.QUIZ -> quiz(Modifier.padding(innerPadding))
             MainTab.PROFILE -> ProfileScreen(
                 userEmail = userEmail,
+                vocabNotificationOn = vocabNotificationOn,
                 modifier = Modifier.padding(innerPadding),
+                onSettingsClick = onOpenSettings,
+                onBackupClick = onOpenSettings,
+                onNotificationClick = onOpenSettings,
+                onStatsClick = onOpenStats,
                 onAccountClick = onAccountClick,
                 onRegisterClick = onRegisterClick,
                 onSignOutClick = onSignOut

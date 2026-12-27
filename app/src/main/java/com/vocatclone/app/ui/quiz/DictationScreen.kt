@@ -66,14 +66,17 @@ fun DictationScreen(
     onExit: () -> Unit,
     sourceLang: String = "English (US)",
     onToggleMastered: ((FlashcardItem) -> Unit)? = null,
-    onSetMastered: ((FlashcardItem, Boolean) -> Unit)? = null
+    onSetMastered: ((FlashcardItem, Boolean) -> Unit)? = null,
+    onSessionComplete: ((Map<Long, Boolean>) -> Unit)? = null
 ) {
     val speak = rememberSpeaker(sourceLang)
     var masteredWords by remember(cards) {
         mutableStateOf(cards.filter { it.isMastered }.map { it.word }.toSet())
     }
-    var deck by remember { mutableStateOf(cards) }
-    var index by remember { mutableIntStateOf(0) }
+    var deck by remember(cards) { mutableStateOf(cards) }
+    var index by remember(cards) { mutableIntStateOf(0) }
+    var roundId by remember(cards) { mutableIntStateOf(0) }
+    var reportedRound by remember(cards) { mutableIntStateOf(-1) }
     // Kết quả lần trả lời đầu (để tính điểm) và các câu đã giải đúng
     var firstTry by remember { mutableStateOf(mapOf<Int, Boolean>()) }
     var solved by remember { mutableStateOf(setOf<Int>()) }
@@ -101,7 +104,20 @@ fun DictationScreen(
     }
 
     fun restart(newDeck: List<FlashcardItem>) {
+        roundId++
         deck = newDeck; index = 0; firstTry = emptyMap(); solved = emptySet(); pending = null
+    }
+
+    LaunchedEffect(index >= deck.size, roundId) {
+        if (index >= deck.size && reportedRound != roundId) {
+            reportedRound = roundId
+            val summary = buildMap {
+                deck.forEachIndexed { i, item ->
+                    if (item.id > 0L) put(item.id, firstTry[i] == true)
+                }
+            }
+            if (summary.isNotEmpty()) onSessionComplete?.invoke(summary)
+        }
     }
 
     fun go(to: Int) {

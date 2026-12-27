@@ -65,17 +65,20 @@ fun MultipleChoiceScreen(
     sourceLang: String = "English (US)",
     autoGrade: Boolean = true,
     onToggleMastered: ((FlashcardItem) -> Unit)? = null,
-    onSetMastered: ((FlashcardItem, Boolean) -> Unit)? = null
+    onSetMastered: ((FlashcardItem, Boolean) -> Unit)? = null,
+    onSessionComplete: ((Map<Long, Boolean>) -> Unit)? = null
 ) {
     val speak = rememberSpeaker(sourceLang)
     var masteredWords by remember(cards) {
         mutableStateOf(cards.filter { it.isMastered }.map { it.word }.toSet())
     }
-    var deck by remember { mutableStateOf(cards) }
-    var index by remember { mutableIntStateOf(0) }
+    var deck by remember(cards) { mutableStateOf(cards) }
+    var index by remember(cards) { mutableIntStateOf(0) }
+    var roundId by remember(cards) { mutableIntStateOf(0) }
+    var reportedRound by remember(cards) { mutableIntStateOf(-1) }
     // Các nghĩa đã bấm ở từng câu
-    var answers by remember { mutableStateOf(mapOf<Int, Set<String>>()) }
-    var pending by remember { mutableStateOf<Int?>(null) }
+    var answers by remember(cards) { mutableStateOf(mapOf<Int, Set<String>>()) }
+    var pending by remember(cards) { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(deck, index, autoRead) {
         if (autoRead && index < deck.size) speak(deck[index].word)
@@ -97,7 +100,20 @@ fun MultipleChoiceScreen(
     }
 
     fun restart(newDeck: List<FlashcardItem>) {
+        roundId++
         deck = newDeck; index = 0; answers = emptyMap(); pending = null
+    }
+
+    LaunchedEffect(index >= deck.size, roundId) {
+        if (index >= deck.size && reportedRound != roundId) {
+            reportedRound = roundId
+            val summary = buildMap {
+                deck.forEachIndexed { i, item ->
+                    if (item.id > 0L) put(item.id, answers[i] == setOf(item.meaning))
+                }
+            }
+            if (summary.isNotEmpty()) onSessionComplete?.invoke(summary)
+        }
     }
 
     fun go(to: Int) {
