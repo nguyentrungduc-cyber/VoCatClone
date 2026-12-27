@@ -24,7 +24,6 @@ import com.vocatclone.app.ui.navigation.AppNavHost
 import com.vocatclone.app.ui.profile.ProfileScreen
 import com.vocatclone.app.ui.quiz.QuizScreen
 import com.vocatclone.app.ui.theme.VoCatCloneTheme
-import com.vocatclone.app.ui.quiz.QuizScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,7 +71,6 @@ fun MainApp(
                 onRegisterClick = onRegisterClick,
                 onSignOutClick = onSignOut
             )
-            MainTab.QUIZ -> QuizScreen(modifier = Modifier.padding(innerPadding))
             else -> {
                 // Các tab chưa triển khai — placeholder
                 Box(
