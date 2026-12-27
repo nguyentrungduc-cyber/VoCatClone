@@ -29,17 +29,26 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
-private fun splitItems(text: String) = text.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }
+/** Tách chuỗi nhiều đáp án (ngăn cách bởi dấu phẩy hoặc chấm phẩy) và lọc mục rỗng. */
+internal fun splitDictationItems(text: String): List<String> =
+    text.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }
 
-// Chuẩn hoá Unicode để tiếng Việt gõ từ các bàn phím khác nhau vẫn khớp
-private fun normalize(text: String, strict: Boolean): String {
+/** Chuẩn hoá Unicode NFC và khoảng trắng; nếu không bật [strict] thì đưa về chữ thường. */
+internal fun normalizeDictationText(text: String, strict: Boolean): String {
     val t = Normalizer.normalize(text.trim().replace(Regex("\\s+"), " "), Normalizer.Form.NFC)
     return if (strict) t else t.lowercase()
 }
 
-private fun grade(input: List<String>, answer: String, strict: Boolean, rule: GradingRule): Boolean {
-    val expected = splitItems(answer).map { normalize(it, strict) }.toSet()
-    val given = input.map { normalize(it, strict) }.toSet()
+/** Chấm điểm câu trả lời Chính tả theo [strict] và [rule] (`AT_LEAST_ONE`, `MORE_THAN_HALF`, `ALL`). */
+internal fun gradeDictationAnswer(
+    input: List<String>,
+    answer: String,
+    strict: Boolean,
+    rule: GradingRule
+): Boolean {
+    val expected = splitDictationItems(answer).map { normalizeDictationText(it, strict) }.toSet()
+    val given = input.map { normalizeDictationText(it, strict) }.toSet()
+    if (expected.isEmpty() || given.isEmpty()) return false
     val hit = given.count { it in expected }
     if (hit == 0 || (strict && hit < given.size)) return false
     return when (rule) {
@@ -187,13 +196,13 @@ fun DictationScreen(
                         entries = given
                         input = ""
                         // Chưa đủ số mục thì chờ nhập tiếp, Enter ở ô trống để nộp
-                        if (given.size < splitItems(answer).size) return
+                        if (given.size < splitDictationItems(answer).size) return
                     }
                 }
-                InputSeparator.COMMA -> given = splitItems(input)
+                InputSeparator.COMMA -> given = splitDictationItems(input)
             }
             if (given.isEmpty()) return
-            val correct = grade(given, answer, config.strictMode, config.gradingRule)
+            val correct = gradeDictationAnswer(given, answer, config.strictMode, config.gradingRule)
             if (!tried) {
                 firstTry = firstTry + (index to correct)
                 if (config.autoMarking != AutoMarkingMode.OFF) setMastered(card, correct)
@@ -207,6 +216,11 @@ fun DictationScreen(
                 input = ""
             }
         }
+
+        LinearProgressIndicator(
+            progress = { (index + 1).toFloat() / deck.size.coerceAtLeast(1) },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+        )
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${index + 1}/${deck.size}", Modifier.weight(1f))
