@@ -37,6 +37,16 @@ enum class QuizSortOrder { LATEST, OLDEST, A_Z, Z_A, RANDOM }
 /** Chế độ tự động đánh dấu đã thuộc/chưa thuộc theo kết quả trả lời (tab Others). */
 enum class AutoMarkingMode { OFF, BY_ANSWER, FSRS }
 
+/** Ký tự phân cách khi người dùng nhập nhiều đáp án ở chế độ Nghe Chép Chính Tả. */
+enum class InputSeparator { ENTER, COMMA }
+
+/** Quy tắc chấm điểm khi một từ có nhiều nghĩa/từ đồng nghĩa ở chế độ Nghe Chép Chính Tả. */
+enum class GradingRule(val label: String) {
+    AT_LEAST_ONE("Một hoặc nhiều hơn"),
+    MORE_THAN_HALF("Nhiều hơn một nửa"),
+    ALL("Toàn bộ")
+}
+
 /**
  * Các trường dữ liệu của từ vựng có trong database (`WordEntity` + `WordMeaningEntity`)
  * dùng để chọn mặt hỏi/đáp (Scope), trường hiển thị (View) và trường đọc phát âm (Voice).
@@ -44,7 +54,7 @@ enum class AutoMarkingMode { OFF, BY_ANSWER, FSRS }
  * (VoCat gốc còn có Gender, Derivative, Similar, Antonym nhưng database của nhóm không lưu các cột đó
  * nên lược bỏ để mọi tùy chọn trên giao diện đều khớp dữ liệu thật.)
  */
-enum class QuizWordField(val canBeTarget: Boolean = true, val canBeSpoken: Boolean = true) {
+enum class QuizWordField(val canBeTarget: Boolean = true) {
     WORD,
     MEANING,
     PRONUNCIATION,
@@ -53,7 +63,7 @@ enum class QuizWordField(val canBeTarget: Boolean = true, val canBeSpoken: Boole
     EXAMPLE_TRANSLATION,
     SYNONYM,
     DESCRIPTION,
-    IMAGE(canBeTarget = false, canBeSpoken = false)
+    IMAGE(canBeTarget = false)
 }
 
 /** Đối tượng đọc phát âm TTS trong tab Voice (ngoài các trường cụ thể của từ còn có Mặt hỏi / Mặt đáp). */
@@ -69,6 +79,14 @@ enum class QuizVoiceTarget {
     SYNONYM,
     DESCRIPTION
 }
+
+/** Gói dữ liệu khởi chạy một phiên làm bài (tiêu đề + cấu hình + danh sách thẻ). */
+data class ActiveQuizSession(
+    val title: String,
+    val config: QuizSetupConfig,
+    val cards: List<FlashcardItem>,
+    val sourceLang: String = "English (US)"
+)
 
 /**
  * Toàn bộ cấu hình cho một lượt học / làm Quiz sau khi người dùng thiết lập xong ở `QuizSetupSheet`.
@@ -98,7 +116,15 @@ data class QuizSetupConfig(
     val autoRead: Boolean = false,
     // ----- Tab Others -----
     val autoMarking: AutoMarkingMode = AutoMarkingMode.BY_ANSWER,
-    val cheeringMessage: Boolean = true
+    val cheeringMessage: Boolean = true,
+    // ----- Tùy chọn làm bài (Trắc nghiệm / Nghe chép chính tả) -----
+    val autoNext: Boolean = true,
+    val delaySeconds: Float = 1f,
+    val showAnswer: Boolean = true,
+    val strictMode: Boolean = false,
+    val gradingRule: GradingRule = GradingRule.MORE_THAN_HALF,
+    val separator: InputSeparator = InputSeparator.ENTER,
+    val readOnSolved: Boolean = false
 ) {
     companion object {
         val DEFAULT_DISPLAYED_FIELDS = setOf(
@@ -112,7 +138,7 @@ data class QuizSetupConfig(
 /** Danh sách phẳng tất cả bộ từ vựng đang có trong các tủ sách. */
 fun List<BookshelfUi>.allBookcases(): List<BookcaseUi> = flatMap { it.bookcases }
 
-/** Các bộ từ vựng đang nằm trong phạm vi được chọn của [config]. */
+/** Các bộ từ vựng đang nằm trong phạm vi được chọn của [QuizSetupConfig]. */
 fun QuizSetupConfig.selectedBookcases(shelves: List<BookshelfUi>): List<BookcaseUi> =
     shelves.allBookcases().filter { it.id in selectedBookcaseIds }
 

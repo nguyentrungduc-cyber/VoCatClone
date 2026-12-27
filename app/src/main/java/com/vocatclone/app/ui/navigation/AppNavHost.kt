@@ -3,6 +3,9 @@ package com.vocatclone.app.ui.navigation
 import android.app.Activity
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.edit
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -28,11 +32,19 @@ import com.vocatclone.app.ui.auth.RegisterScreen
 import com.vocatclone.app.ui.bookcase.BookcaseDetailRoute
 import com.vocatclone.app.ui.bookcase.BookcaseFormRoute
 import com.vocatclone.app.ui.home.HomeRoute
+import com.vocatclone.app.ui.quiz.ActiveQuizSession
+import com.vocatclone.app.ui.quiz.AutoMarkingMode
+import com.vocatclone.app.ui.quiz.DictationScreen
+import com.vocatclone.app.ui.quiz.FlashcardSessionScreen
+import com.vocatclone.app.ui.quiz.MultipleChoiceScreen
+import com.vocatclone.app.ui.quiz.QuizMode
 import com.vocatclone.app.ui.quiz.QuizRoute
+import com.vocatclone.app.ui.quiz.QuizViewModel
 import com.vocatclone.app.ui.splash.SplashScreen
 import com.vocatclone.app.ui.welcome.WelcomeScreen
 import com.vocatclone.app.ui.word.WordDetailRoute
 import com.vocatclone.app.ui.word.WordFormRoute
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
 /** Thời gian hiện màn Splash (mili giây). */
@@ -65,6 +77,8 @@ fun AppNavHost(
     }
 
     val prefs = remember { context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
+    val quizViewModel: QuizViewModel = viewModel()
+    var activeQuizSession by remember { mutableStateOf<ActiveQuizSession?>(null) }
 
     /** Màn đầu tiên sau phần giới thiệu (Splash/Welcome). */
     fun routeAfterIntro() = if (auth.currentUser == null) Routes.LOGIN else Routes.MAIN
@@ -74,7 +88,7 @@ fun AppNavHost(
         composable(Routes.SPLASH) {
             SplashScreen()
             LaunchedEffect(Unit) {
-                delay(SPLASH_DURATION_MS)
+                delay(SPLASH_DURATION_MS.milliseconds)
                 val next = if (prefs.getBoolean(KEY_SEEN_WELCOME, false)) routeAfterIntro() else Routes.WELCOME
                 navController.navigate(next) { popUpTo(Routes.SPLASH) { inclusive = true } }
             }
@@ -83,7 +97,7 @@ fun AppNavHost(
         composable(Routes.WELCOME) {
             WelcomeScreen(
                 onStartClick = {
-                    prefs.edit().putBoolean(KEY_SEEN_WELCOME, true).apply()
+                    prefs.edit { putBoolean(KEY_SEEN_WELCOME, true) }
                     navController.navigate(routeAfterIntro()) { popUpTo(Routes.WELCOME) { inclusive = true } }
                 }
             )
@@ -150,13 +164,18 @@ fun AppNavHost(
                 quiz = { m ->
                     QuizRoute(
                         modifier = m,
-                        onStartQuiz = { config ->
-                            // Màn làm bài của từng chế độ (Flashcard / Multiple Choice / Dictation / Blinker) sẽ nối route tại đây.
-                            Toast.makeText(
-                                context,
-                                "${config.mode.displayName} — đang phát triển màn làm bài",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                        viewModel = quizViewModel,
+                        onStartSession = { session ->
+                            if (session.config.mode == QuizMode.BLINKER) {
+                                Toast.makeText(
+                                    context,
+                                    "${session.config.mode.displayName} — đang phát triển màn làm bài",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                activeQuizSession = session
+                                navController.navigate(Routes.QUIZ_SESSION) { launchSingleTop = true }
+                            }
                         }
                     )
                 }
@@ -218,6 +237,54 @@ fun AppNavHost(
                 wordId = wordId.takeIf { it != NO_ID },
                 onDone = { navController.popBackStack() }
             )
+        }
+
+        composable(Routes.QUIZ_SESSION) {
+            val session = activeQuizSession
+            if (session == null) {
+                LaunchedEffect(Unit) { navController.popBackStack() }
+            } else {
+                val exit: () -> Unit = { navController.popBackStack() }
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    when (session.config.mode) {
+                        QuizMode.FLASH_CARD -> FlashcardSessionScreen(
+                            title = session.title,
+                            cards = session.cards,
+                            onExit = exit,
+                            autoRead = session.config.autoRead,
+                            sourceLang = session.sourceLang,
+                            config = session.config,
+                            onToggleMastered = { card -> quizViewModel.toggleMastered(card.id) },
+                            onSetMastered = { card, mastered -> quizViewModel.setMastered(card.id, mastered) }
+                        )
+                        QuizMode.MULTIPLE_CHOICE -> MultipleChoiceScreen(
+                            title = session.title,
+                            cards = session.cards,
+                            onExit = exit,
+                            autoNext = session.config.autoNext,
+                            delaySeconds = session.config.delaySeconds,
+                            autoRead = session.config.autoRead,
+                            sourceLang = session.sourceLang,
+                            autoGrade = session.config.autoMarking != AutoMarkingMode.OFF,
+                            onToggleMastered = { card -> quizViewModel.toggleMastered(card.id) },
+                            onSetMastered = { card, mastered -> quizViewModel.setMastered(card.id, mastered) }
+                        )
+                        QuizMode.DICTATION -> DictationScreen(
+                            title = session.title,
+                            cards = session.cards,
+                            config = session.config,
+                            onExit = exit,
+                            sourceLang = session.sourceLang,
+                            onToggleMastered = { card -> quizViewModel.toggleMastered(card.id) },
+                            onSetMastered = { card, mastered -> quizViewModel.setMastered(card.id, mastered) }
+                        )
+                        QuizMode.BLINKER -> LaunchedEffect(Unit) { exit() }
+                    }
+                }
+            }
         }
     }
 }

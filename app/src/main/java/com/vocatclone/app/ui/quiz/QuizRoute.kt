@@ -9,13 +9,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 /**
  * Nối [QuizViewModel] vào [QuizScreen] cùng hai hộp thoại [QuizInProgressDialog] và [QuizSetupDialog].
  *
- * @param onStartQuiz gọi khi người dùng bấm "Start N-Question Quiz" để chuyển sang màn làm bài tương ứng.
+ * @param onStartSession gọi khi người dùng bấm "Start N-Question Quiz" để chuyển sang màn làm bài tương ứng.
  * @param onResumeQuiz gọi khi người dùng chọn tiếp tục bài Quiz đang lưu dở.
  */
 @Composable
 fun QuizRoute(
     modifier: Modifier = Modifier,
-    onStartQuiz: (QuizSetupConfig) -> Unit = {},
+    onStartSession: (ActiveQuizSession) -> Unit = {},
     onResumeQuiz: (QuizMode) -> Unit = {},
     viewModel: QuizViewModel = viewModel()
 ) {
@@ -58,7 +58,7 @@ fun QuizRoute(
             onResetScope = viewModel::resetScope,
             onStartQuiz = { finalConfig ->
                 viewModel.dismissDialog()
-                onStartQuiz(finalConfig)
+                viewModel.startQuiz(finalConfig, onStartSession)
             },
             onDismiss = viewModel::dismissDialog
         )

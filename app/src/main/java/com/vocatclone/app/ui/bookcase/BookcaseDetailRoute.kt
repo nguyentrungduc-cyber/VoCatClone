@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.vocatclone.app.ui.components.rememberWordSpeaker
 
 /**
  * Nối [BookcaseDetailViewModel] vào [BookcaseDetailScreen]: danh sách từ của một bộ từ vựng (LazyColumn),
@@ -28,6 +29,7 @@ fun BookcaseDetailRoute(
 ) {
     LaunchedEffect(bookcaseId) { viewModel.start(bookcaseId) }
     val state by viewModel.state.collectAsState()
+    val speak = rememberWordSpeaker(state.sourceLang)
 
     // Bộ từ vựng đã bị xóa (ở màn khác) thì không còn gì để xem.
     LaunchedEffect(state.exists) { if (!state.exists) onBack() }
@@ -39,6 +41,7 @@ fun BookcaseDetailRoute(
         onBack = onBack,
         onAddWord = { onAddWord(bookcaseId) },
         onWordClick = onOpenWord,
+        onSpeak = { wordId -> state.words.firstOrNull { it.id == wordId }?.let { speak(it.term) } },
         onToggleMastered = viewModel::toggleMastered,
         onEditWord = onEditWord,
         currentBookcaseId = bookcaseId,
