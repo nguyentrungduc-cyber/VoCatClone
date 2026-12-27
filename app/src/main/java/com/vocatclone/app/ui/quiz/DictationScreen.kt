@@ -12,6 +12,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardReturn
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +25,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.vocatclone.app.ui.theme.VoCatCloneTheme
 import java.text.Normalizer
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
 private fun splitItems(text: String) = text.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }
@@ -98,7 +102,7 @@ fun DictationScreen(
 
     LaunchedEffect(pending) {
         val answered = pending ?: return@LaunchedEffect
-        delay((config.delaySeconds * 1000).toLong())
+        delay((config.delaySeconds * 1000).toLong().milliseconds)
         if (index == answered) index++
         pending = null
     }
@@ -118,7 +122,7 @@ fun DictationScreen(
         // Hộp đáp án tự trượt lên sau 4 giây
         LaunchedEffect(deck, index, peek) {
             if (peek) {
-                delay(4000)
+                delay(4.seconds)
                 peek = false
             }
         }
@@ -176,16 +180,17 @@ fun DictationScreen(
         fun submit() {
             if (isSolved) return
             var given = entries
-            if (config.separator == InputSeparator.ENTER) {
-                if (input.isNotBlank()) {
-                    given = entries + input.trim()
-                    entries = given
-                    input = ""
-                    // Chưa đủ số mục thì chờ nhập tiếp, Enter ở ô trống để nộp
-                    if (given.size < splitItems(answer).size) return
+            when (config.separator) {
+                InputSeparator.ENTER -> {
+                    if (input.isNotBlank()) {
+                        given = entries + input.trim()
+                        entries = given
+                        input = ""
+                        // Chưa đủ số mục thì chờ nhập tiếp, Enter ở ô trống để nộp
+                        if (given.size < splitItems(answer).size) return
+                    }
                 }
-            } else {
-                given = splitItems(input)
+                InputSeparator.COMMA -> given = splitItems(input)
             }
             if (given.isEmpty()) return
             val correct = grade(given, answer, config.strictMode, config.gradingRule)
@@ -243,7 +248,7 @@ fun DictationScreen(
                 enabled = !isSolved,
                 shape = MaterialTheme.shapes.small,
                 modifier = Modifier.size(56.dp)
-            ) { Icon(Icons.Outlined.KeyboardReturn, "Nộp") }
+            ) { Icon(Icons.AutoMirrored.Outlined.KeyboardReturn, "Nộp") }
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -256,7 +261,7 @@ fun DictationScreen(
                 onClick = { peek = !peek },
                 border = BorderStroke(1.dp, if (peek) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
             ) { Icon(Icons.Outlined.Visibility, "Xem đáp án") }
-            OutlinedIconButton(onClick = { speak(card.word) }) { Icon(Icons.Outlined.VolumeUp, "Đọc từ") }
+            OutlinedIconButton(onClick = { speak(card.word) }) { Icon(Icons.AutoMirrored.Outlined.VolumeUp, "Đọc từ") }
         }
     }
 }
