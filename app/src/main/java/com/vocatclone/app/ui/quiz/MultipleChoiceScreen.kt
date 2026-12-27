@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,6 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.vocatclone.app.ui.theme.VoCatCloneTheme
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
 @Composable
@@ -65,7 +67,7 @@ fun MultipleChoiceScreen(
 
     LaunchedEffect(pending) {
         val answered = pending ?: return@LaunchedEffect
-        delay((delaySeconds * 1000).toLong())
+        delay((delaySeconds * 1000).toLong().milliseconds)
         if (index == answered) index++
         pending = null
     }
@@ -133,7 +135,7 @@ fun MultipleChoiceScreen(
                     Icon(Icons.Outlined.ChevronRight, "Câu sau")
                 }
                 OutlinedIconButton(onClick = { speak(card.word) }) {
-                    Icon(Icons.Outlined.VolumeUp, "Đọc từ")
+                    Icon(Icons.AutoMirrored.Outlined.VolumeUp, "Đọc từ")
                 }
             }
         } else {

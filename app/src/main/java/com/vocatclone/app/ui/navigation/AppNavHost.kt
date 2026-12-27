@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.edit
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -42,6 +43,7 @@ import com.vocatclone.app.ui.splash.SplashScreen
 import com.vocatclone.app.ui.welcome.WelcomeScreen
 import com.vocatclone.app.ui.word.WordDetailRoute
 import com.vocatclone.app.ui.word.WordFormRoute
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
 /** Thời gian hiện màn Splash (mili giây). */
@@ -85,7 +87,7 @@ fun AppNavHost(
         composable(Routes.SPLASH) {
             SplashScreen()
             LaunchedEffect(Unit) {
-                delay(SPLASH_DURATION_MS)
+                delay(SPLASH_DURATION_MS.milliseconds)
                 val next = if (prefs.getBoolean(KEY_SEEN_WELCOME, false)) routeAfterIntro() else Routes.WELCOME
                 navController.navigate(next) { popUpTo(Routes.SPLASH) { inclusive = true } }
             }
@@ -94,7 +96,7 @@ fun AppNavHost(
         composable(Routes.WELCOME) {
             WelcomeScreen(
                 onStartClick = {
-                    prefs.edit().putBoolean(KEY_SEEN_WELCOME, true).apply()
+                    prefs.edit { putBoolean(KEY_SEEN_WELCOME, true) }
                     navController.navigate(routeAfterIntro()) { popUpTo(Routes.WELCOME) { inclusive = true } }
                 }
             )

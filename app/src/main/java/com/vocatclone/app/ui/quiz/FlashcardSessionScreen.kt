@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -103,7 +104,7 @@ fun FlashcardSessionScreen(
                 AnswerButton(UnknownColor, "Chưa thuộc", { answer(false) }) { Icon(Icons.Outlined.Close, it) }
                 AnswerButton(KnownColor, "Đã thuộc", { answer(true) }) { Icon(Icons.Outlined.RadioButtonUnchecked, it) }
                 AnswerButton(MaterialTheme.colorScheme.outline, "Phát âm", { speak(card.word) }) {
-                    Icon(Icons.Outlined.VolumeUp, it)
+                    Icon(Icons.AutoMirrored.Outlined.VolumeUp, it)
                 }
             }
         } else {

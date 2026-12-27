@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -128,7 +129,7 @@ private fun ResultItem(
             Text("$number.  $bookName", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
             MasteredButton(isMastered, onToggleMastered)
             IconButton(onClick = onSpeak) {
-                Icon(Icons.Outlined.VolumeUp, "Phát âm")
+                Icon(Icons.AutoMirrored.Outlined.VolumeUp, "Phát âm")
             }
         }
         Text(card.word, color = color, style = MaterialTheme.typography.headlineSmall)
