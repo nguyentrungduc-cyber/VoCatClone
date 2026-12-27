@@ -49,11 +49,16 @@ private fun grade(input: List<String>, answer: String, strict: Boolean, rule: Gr
 fun DictationScreen(
     title: String,
     cards: List<FlashcardItem>,
-    settings: FlashcardSettings,
-    onExit: () -> Unit
+    config: QuizSetupConfig = QuizSetupConfig(),
+    onExit: () -> Unit,
+    sourceLang: String = "English (US)",
+    onToggleMastered: ((FlashcardItem) -> Unit)? = null,
+    onSetMastered: ((FlashcardItem, Boolean) -> Unit)? = null
 ) {
-    val speak = rememberSpeaker()
-    val marks = rememberWordMarks()
+    val speak = rememberSpeaker(sourceLang)
+    var masteredWords by remember(cards) {
+        mutableStateOf(cards.filter { it.isMastered }.map { it.word }.toSet())
+    }
     var deck by remember { mutableStateOf(cards) }
     var index by remember { mutableIntStateOf(0) }
     // Kết quả lần trả lời đầu (để tính điểm) và các câu đã giải đúng
@@ -61,10 +66,25 @@ fun DictationScreen(
     var solved by remember { mutableStateOf(setOf<Int>()) }
     var pending by remember { mutableStateOf<Int?>(null) }
 
+    fun toggleMastered(card: FlashcardItem) {
+        masteredWords = if (card.word in masteredWords) masteredWords - card.word else masteredWords + card.word
+        onToggleMastered?.invoke(card)
+    }
+
+    fun setMastered(card: FlashcardItem, mastered: Boolean) {
+        masteredWords = if (mastered) masteredWords + card.word else masteredWords - card.word
+        onSetMastered?.invoke(card, mastered)
+    }
+
     // Mỗi câu hỏi Từ vựng hoặc Nghĩa, tuỳ mục tiêu đã chọn
-    val targets = remember(deck) {
-        val allowed = listOf(WordField.WORD, WordField.MEANING).filter { it in settings.targets }
-        deck.map { allowed.randomOrNull() ?: WordField.WORD }
+    val targets = remember(deck, config.questionField, config.answerField, config.targetOrderMode) {
+        val allowed = listOf(config.answerField, config.questionField)
+            .filter { it == QuizWordField.WORD || it == QuizWordField.MEANING }
+            .ifEmpty { listOf(QuizWordField.WORD) }
+        deck.map {
+            if (config.targetOrderMode == TargetOrderMode.RANDOM) allowed.random()
+            else allowed.first()
+        }
     }
 
     fun restart(newDeck: List<FlashcardItem>) {
@@ -78,19 +98,19 @@ fun DictationScreen(
 
     LaunchedEffect(pending) {
         val answered = pending ?: return@LaunchedEffect
-        delay((settings.delaySeconds * 1000).toLong())
+        delay((config.delaySeconds * 1000).toLong())
         if (index == answered) index++
         pending = null
     }
 
     LaunchedEffect(deck, index) {
-        if (settings.autoRead && index < deck.size) speak(deck[index].word)
+        if (config.autoRead && index < deck.size) speak(deck[index].word)
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
         val card = deck.getOrNull(index)
-        val target = targets.getOrNull(index) ?: WordField.WORD
-        val answer = if (target == WordField.WORD) card?.word.orEmpty() else card?.meaning.orEmpty()
+        val target = targets.getOrNull(index) ?: QuizWordField.WORD
+        val answer = if (target == QuizWordField.WORD) card?.word.orEmpty() else card?.meaning.orEmpty()
         var peek by remember(deck, index) { mutableStateOf(false) }
         var input by remember(deck, index) { mutableStateOf("") }
         var entries by remember(deck, index) { mutableStateOf(listOf<String>()) }
@@ -109,7 +129,7 @@ fun DictationScreen(
             }
             val heading = when {
                 card == null -> "Nghe Chép Chính Tả"
-                settings.showBookcaseName -> title
+                config.showVocabularyName -> title
                 else -> ""
             }
             Text(heading, style = MaterialTheme.typography.titleLarge)
@@ -136,7 +156,17 @@ fun DictationScreen(
 
         if (card == null) {
             val wrong = deck.filterIndexed { i, _ -> firstTry[i] != true }
-            ResultView(title, deck, wrong, { restart(wrong) }, { restart(cards) }, onExit)
+            ResultView(
+                bookName = title,
+                deck = deck,
+                wrong = wrong,
+                onRetryWrong = { restart(wrong) },
+                onRetry = { restart(cards) },
+                onExit = onExit,
+                masteredWords = masteredWords,
+                onToggleMastered = ::toggleMastered,
+                sourceLang = sourceLang
+            )
             return@Column
         }
 
@@ -146,7 +176,7 @@ fun DictationScreen(
         fun submit() {
             if (isSolved) return
             var given = entries
-            if (settings.separator == InputSeparator.ENTER) {
+            if (config.separator == InputSeparator.ENTER) {
                 if (input.isNotBlank()) {
                     given = entries + input.trim()
                     entries = given
@@ -158,16 +188,16 @@ fun DictationScreen(
                 given = splitItems(input)
             }
             if (given.isEmpty()) return
-            val correct = grade(given, answer, settings.strictMode, settings.gradingRule)
+            val correct = grade(given, answer, config.strictMode, config.gradingRule)
             if (!tried) {
                 firstTry = firstTry + (index to correct)
-                if (settings.autoGrade) marks.set(card.word, if (correct) WordMark.KNOWN else WordMark.UNKNOWN)
+                if (config.autoMarking != AutoMarkingMode.OFF) setMastered(card, correct)
             }
             entries = emptyList()
             if (correct) {
                 solved = solved + index
-                if (settings.readOnSolved) speak(card.word)
-                if (settings.autoNext) pending = index
+                if (config.readOnSolved) speak(card.word)
+                if (config.autoNext) pending = index
             } else {
                 input = ""
             }
@@ -175,7 +205,7 @@ fun DictationScreen(
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${index + 1}/${deck.size}", Modifier.weight(1f))
-            MarkButton(marks[card.word]) { marks.cycle(card.word) }
+            MasteredButton(card.word in masteredWords) { toggleMastered(card) }
         }
 
         Column(
@@ -184,13 +214,13 @@ fun DictationScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
         ) {
             if (isSolved) CardDetail(card)
-            else if (target == WordField.MEANING) Text(card.word, style = MaterialTheme.typography.displaySmall)
+            else if (target == QuizWordField.MEANING) Text(card.word, style = MaterialTheme.typography.displaySmall)
             else OutlinedCard { Text(card.meaning, Modifier.padding(16.dp), style = MaterialTheme.typography.headlineMedium) }
 
             if (isSolved) Text("Đúng", color = KnownColor)
             else if (tried) {
                 Text(
-                    if (settings.showAnswer) "Sai. Đáp án: $answer" else "Sai. Hãy thử lại.",
+                    if (config.showAnswer) "Sai. Đáp án: $answer" else "Sai. Hãy thử lại.",
                     color = UnknownColor, textAlign = TextAlign.Center
                 )
             }
@@ -203,7 +233,7 @@ fun DictationScreen(
                 onValueChange = { input = it },
                 readOnly = isSolved,
                 singleLine = true,
-                placeholder = { Text("Vui lòng nhập ${target.label}.") },
+                placeholder = { Text("Vui lòng nhập ${if (target == QuizWordField.WORD) "Từ vựng" else "Nghĩa"}.") },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
                 modifier = Modifier.weight(1f)
@@ -221,7 +251,7 @@ fun DictationScreen(
                 Icon(Icons.Outlined.ChevronLeft, "Câu trước")
             }
             OutlinedIconButton(onClick = { go(index + 1) }) { Icon(Icons.Outlined.ChevronRight, "Câu sau") }
-            MarkButton(marks[card.word]) { marks.cycle(card.word) }
+            MasteredButton(card.word in masteredWords) { toggleMastered(card) }
             OutlinedIconButton(
                 onClick = { peek = !peek },
                 border = BorderStroke(1.dp, if (peek) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
@@ -236,6 +266,6 @@ fun DictationScreen(
 @Composable
 private fun DictationPreview() {
     VoCatCloneTheme {
-        Surface { DictationScreen("dog", sampleCards, FlashcardSettings(), onExit = {}) }
+        Surface { DictationScreen("dog", sampleCards, QuizSetupConfig(), onExit = {}) }
     }
 }

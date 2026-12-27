@@ -118,6 +118,9 @@ abstract class WordDao {
     @Query("UPDATE words SET isMastered = NOT isMastered WHERE id = :wordId")
     abstract suspend fun toggleMastered(wordId: Long)
 
+    @Query("UPDATE words SET isMastered = :mastered WHERE id = :wordId")
+    abstract suspend fun setMastered(wordId: Long, mastered: Boolean)
+
     // ---------- Ghi (gộp — dùng cái này ở tầng trên) ----------
 
     /**

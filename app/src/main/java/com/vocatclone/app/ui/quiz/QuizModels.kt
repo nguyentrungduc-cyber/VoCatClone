@@ -37,6 +37,19 @@ enum class QuizSortOrder { LATEST, OLDEST, A_Z, Z_A, RANDOM }
 /** Chế độ tự động đánh dấu đã thuộc/chưa thuộc theo kết quả trả lời (tab Others). */
 enum class AutoMarkingMode { OFF, BY_ANSWER, FSRS }
 
+/** Ký tự phân cách khi người dùng nhập nhiều đáp án ở chế độ Nghe Chép Chính Tả. */
+enum class InputSeparator(val label: String, val hint: String) {
+    ENTER("Enter", "Các giá trị được phân tách bằng phím Enter. Nhấn Enter ở ô trống để nộp bài."),
+    COMMA("Dấu phẩy", "Các giá trị được phân tách bằng dấu phẩy. Nhấn Enter để nộp bài.")
+}
+
+/** Quy tắc chấm điểm khi một từ có nhiều nghĩa/từ đồng nghĩa ở chế độ Nghe Chép Chính Tả. */
+enum class GradingRule(val label: String) {
+    AT_LEAST_ONE("Một hoặc nhiều hơn"),
+    MORE_THAN_HALF("Nhiều hơn một nửa"),
+    ALL("Toàn bộ")
+}
+
 /**
  * Các trường dữ liệu của từ vựng có trong database (`WordEntity` + `WordMeaningEntity`)
  * dùng để chọn mặt hỏi/đáp (Scope), trường hiển thị (View) và trường đọc phát âm (Voice).
@@ -70,6 +83,14 @@ enum class QuizVoiceTarget {
     DESCRIPTION
 }
 
+/** Gói dữ liệu khởi chạy một phiên làm bài (tiêu đề + cấu hình + danh sách thẻ). */
+data class ActiveQuizSession(
+    val title: String,
+    val config: QuizSetupConfig,
+    val cards: List<FlashcardItem>,
+    val sourceLang: String = "English (US)"
+)
+
 /**
  * Toàn bộ cấu hình cho một lượt học / làm Quiz sau khi người dùng thiết lập xong ở `QuizSetupSheet`.
  * Khi bấm "Start N-Question Quiz", cấu hình này được truyền sang màn hình làm bài tương ứng.
@@ -98,7 +119,15 @@ data class QuizSetupConfig(
     val autoRead: Boolean = false,
     // ----- Tab Others -----
     val autoMarking: AutoMarkingMode = AutoMarkingMode.BY_ANSWER,
-    val cheeringMessage: Boolean = true
+    val cheeringMessage: Boolean = true,
+    // ----- Tùy chọn làm bài (Trắc nghiệm / Nghe chép chính tả) -----
+    val autoNext: Boolean = true,
+    val delaySeconds: Float = 1f,
+    val showAnswer: Boolean = true,
+    val strictMode: Boolean = false,
+    val gradingRule: GradingRule = GradingRule.MORE_THAN_HALF,
+    val separator: InputSeparator = InputSeparator.ENTER,
+    val readOnSolved: Boolean = false
 ) {
     companion object {
         val DEFAULT_DISPLAYED_FIELDS = setOf(
