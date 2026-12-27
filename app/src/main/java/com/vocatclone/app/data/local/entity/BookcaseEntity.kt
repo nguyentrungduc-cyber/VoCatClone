@@ -28,7 +28,7 @@ data class BookcaseEntity(
     val id: Long = 0,
     val bookshelfId: Long,
     val name: String,
-    val sourceLang: String = "Tiếng Anh (Mỹ)",   // ngôn ngữ của từ
-    val targetLang: String = "Tiếng Việt",       // ngôn ngữ của nghĩa
+    val sourceLang: String = "English (US)",     // ngôn ngữ của từ
+    val targetLang: String = "Vietnamese",       // ngôn ngữ của nghĩa
     val createdAt: Long = System.currentTimeMillis()
 )

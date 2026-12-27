@@ -16,7 +16,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
  * và các thao tác trong menu ba chấm (đã có hộp thoại xác nhận trong giao diện).
  *
  * @param onEdit mở form sửa; truyền id bộ từ vựng đang chứa từ.
- * Chuyển sang bộ khác và đổi ngày giờ đã nối. Đánh dấu đã thuộc chưa nối (thuộc task riêng).
+ * Đánh dấu đã thuộc, chuyển sang bộ khác và đổi ngày giờ đã nối.
  */
 @Composable
 fun WordDetailRoute(
@@ -43,6 +43,7 @@ fun WordDetailRoute(
             word = word,
             modifier = modifier,
             onBack = onBack,
+            onToggleMastered = viewModel::toggleMastered,
             currentBookcaseId = state.bookcaseId,
             moveTargets = state.moveTargets,
             onEdit = { onEdit(state.bookcaseId) },

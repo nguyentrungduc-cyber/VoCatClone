@@ -38,6 +38,13 @@ object WordImageStore {
         return if (file.exists() && file.length() > 0) file.absolutePath else null
     }
 
+    /** Dọn file tạm nếu người dùng mở máy ảnh rồi bấm hủy không chụp. */
+    fun discardCameraTarget(context: Context, cameraUri: Uri?) {
+        val name = cameraUri?.lastPathSegment?.substringAfterLast('/') ?: return
+        val file = File(dir(context), name)
+        if (file.exists() && file.parentFile?.name == DIR_NAME) file.delete()
+    }
+
     /**
      * Chép ảnh người dùng chọn từ thư viện vào thư mục của app.
      * Trả về đường dẫn file, hoặc null nếu không đọc được.

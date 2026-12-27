@@ -2,6 +2,7 @@ package com.vocatclone.app.ui.navigation
 
 import android.app.Activity
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +28,7 @@ import com.vocatclone.app.ui.auth.RegisterScreen
 import com.vocatclone.app.ui.bookcase.BookcaseDetailRoute
 import com.vocatclone.app.ui.bookcase.BookcaseFormRoute
 import com.vocatclone.app.ui.home.HomeRoute
+import com.vocatclone.app.ui.quiz.QuizRoute
 import com.vocatclone.app.ui.splash.SplashScreen
 import com.vocatclone.app.ui.welcome.WelcomeScreen
 import com.vocatclone.app.ui.word.WordDetailRoute
@@ -143,6 +145,19 @@ fun AppNavHost(
                         onOpenBookcase = { id -> navController.navigate(Routes.bookcaseDetail(id)) },
                         onEditBookcase = { id -> navController.navigate(Routes.bookcaseForm(id)) },
                         onOpenWord = { wordId -> navController.navigate(Routes.wordDetail(wordId)) }
+                    )
+                },
+                quiz = { m ->
+                    QuizRoute(
+                        modifier = m,
+                        onStartQuiz = { config ->
+                            // Màn làm bài của từng chế độ (Flashcard / Multiple Choice / Dictation / Blinker) sẽ nối route tại đây.
+                            Toast.makeText(
+                                context,
+                                "${config.mode.displayName} — đang phát triển màn làm bài",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     )
                 }
             )

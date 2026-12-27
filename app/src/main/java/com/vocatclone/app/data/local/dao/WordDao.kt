@@ -76,6 +76,18 @@ abstract class WordDao {
     @Query("SELECT * FROM words WHERE bookcaseId = :bookcaseId AND isMastered = 0")
     abstract suspend fun getUnmastered(bookcaseId: Long): List<WordWithMeanings>
 
+    /** Đường dẫn các file ảnh của một bộ từ vựng, để dọn file trước khi xóa bộ (CASCADE). */
+    @Query("SELECT imageUri FROM words WHERE bookcaseId = :bookcaseId AND imageUri IS NOT NULL")
+    abstract suspend fun getImageUrisByBookcase(bookcaseId: Long): List<String>
+
+    /** Đường dẫn các file ảnh trong toàn bộ một tủ sách, để dọn file trước khi xóa tủ (CASCADE). */
+    @Query(
+        "SELECT w.imageUri FROM words w " +
+            "INNER JOIN bookcases bc ON w.bookcaseId = bc.id " +
+            "WHERE bc.bookshelfId = :shelfId AND w.imageUri IS NOT NULL"
+    )
+    abstract suspend fun getImageUrisByShelf(shelfId: Long): List<String>
+
     // ---------- Ghi (từng bảng) ----------
 
     @Insert

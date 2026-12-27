@@ -40,7 +40,6 @@ data class WordFormState(
 
 /**
  * State cho [WordFormScreen] (thêm hoặc sửa từ). Gọi [start] một lần khi mở màn.
- * Gợi ý nghĩa từ API dịch (suggestions / lookup) chưa có: là việc riêng trong Timeline.
  */
 class WordFormViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -64,6 +63,7 @@ class WordFormViewModel(application: Application) : AndroidViewModel(application
     private var bookcaseId = -1L
     private var editingWordId: Long? = null
     private var started = false
+    private var isSubmitting = false
 
     /** [wordId] = null: thêm từ mới vào [bookcaseId]. Khác null: sửa từ đó (bộ từ vựng lấy theo từ). */
     fun start(bookcaseId: Long, wordId: Long? = null) {
@@ -109,22 +109,30 @@ class WordFormViewModel(application: Application) : AndroidViewModel(application
 
     /** [addAnother] = true: lưu rồi xóa form để nhập từ tiếp theo (chỉ có ý nghĩa khi thêm mới). */
     fun submit(addAnother: Boolean) {
+        if (isSubmitting) return
         val values = _state.value.values
         if (!values.canSubmit) return
+        isSubmitting = true
         viewModelScope.launch {
-            runCatching {
-                val id = editingWordId
-                if (id == null) wordRepo.add(bookcaseId, values) else wordRepo.update(id, values)
-            }.onSuccess {
-                _state.update {
-                    if (addAnother && editingWordId == null) {
-                        it.copy(values = WordFormValues(), addedCount = it.addedCount + 1, errorMessage = null)
-                    } else {
-                        it.copy(isSaved = true, errorMessage = null)
+            try {
+                runCatching {
+                    val id = editingWordId
+                    if (id == null) wordRepo.add(bookcaseId, values) else wordRepo.update(id, values)
+                }.onSuccess {
+                    // Ảnh đã lưu vào DB thì bỏ khỏi tập tạm để không bị dọn nhầm khi đóng màn.
+                    values.imageUri?.let(imagesAddedHere::remove)
+                    _state.update {
+                        if (addAnother && editingWordId == null) {
+                            it.copy(values = WordFormValues(), addedCount = it.addedCount + 1, errorMessage = null)
+                        } else {
+                            it.copy(isSaved = true, errorMessage = null)
+                        }
                     }
+                }.onFailure { e ->
+                    _state.update { it.copy(errorMessage = e.message ?: "Không lưu được") }
                 }
-            }.onFailure { e ->
-                _state.update { it.copy(errorMessage = e.message ?: "Không lưu được") }
+            } finally {
+                isSubmitting = false
             }
         }
     }
@@ -166,4 +174,11 @@ class WordFormViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun clearError() = _state.update { it.copy(errorMessage = null) }
+
+    override fun onCleared() {
+        // Người dùng bấm Back không lưu: dọn các file ảnh vừa chụp/chép tạm trong lần mở form này.
+        imagesAddedHere.forEach(WordImageStore::delete)
+        imagesAddedHere.clear()
+        super.onCleared()
+    }
 }
