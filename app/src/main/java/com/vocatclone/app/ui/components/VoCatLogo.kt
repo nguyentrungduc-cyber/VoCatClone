@@ -66,7 +66,7 @@ fun VoCatLogo(
         drawLine(color = lineColor, start = p(86f, 84f), end = p(98f, 84f), strokeWidth = 4f * k, cap = StrokeCap.Round)  // mắt phải nhắm
         val mouth = Path().apply {
             moveTo(75f * k, 98f * k)
-            quadraticBezierTo(80f * k, 103f * k, 85f * k, 98f * k)
+            quadraticTo(80f * k, 103f * k, 85f * k, 98f * k)
         }
         drawPath(path = mouth, color = lineColor, style = Stroke(width = 3.5f * k, cap = StrokeCap.Round))
     }

@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Cho phép Android 11+ (API 30+) tìm và kết nối dịch vụ Text-to-Speech trên thiết bị. -->
     <queries>
@@ -37,6 +38,10 @@
             android:name=".ui.auth.RegisterActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <receiver
+            android:name=".ui.settings.ReminderReceiver"
+            android:exported="false" />
 
 
         <!-- Cho app camera ghi ảnh chụp thẳng vào thư mục riêng của app (xem res/xml/file_paths.xml). -->

@@ -40,17 +40,17 @@ fun CatMascot(
         // Đuôi (chỉ viền, không tô)
         val tail = Path().apply {
             moveTo(98f * k, 128f * k)
-            quadraticBezierTo(130f * k, 132f * k, 124f * k, 104f * k)
-            quadraticBezierTo(121f * k, 92f * k, 111f * k, 97f * k)
+            quadraticTo(130f * k, 132f * k, 124f * k, 104f * k)
+            quadraticTo(121f * k, 92f * k, 111f * k, 97f * k)
         }
         drawPath(path = tail, color = lineColor, style = stroke)
 
         // Thân
         val body = Path().apply {
             moveTo(48f * k, 76f * k)
-            quadraticBezierTo(40f * k, 110f * k, 44f * k, 132f * k)
+            quadraticTo(40f * k, 110f * k, 44f * k, 132f * k)
             lineTo(96f * k, 132f * k)
-            quadraticBezierTo(100f * k, 110f * k, 92f * k, 76f * k)
+            quadraticTo(100f * k, 110f * k, 92f * k, 76f * k)
         }
         drawPath(path = body, color = fillColor)
         drawPath(path = body, color = lineColor, style = stroke)
@@ -70,7 +70,7 @@ fun CatMascot(
         drawLine(color = lineColor, start = p(78f, 58f), end = p(86f, 58f), strokeWidth = 3f * k, cap = StrokeCap.Round)
         val mouth = Path().apply {
             moveTo(66f * k, 69f * k)
-            quadraticBezierTo(70f * k, 73f * k, 74f * k, 69f * k)
+            quadraticTo(70f * k, 73f * k, 74f * k, 69f * k)
         }
         drawPath(path = mouth, color = lineColor, style = Stroke(width = 2.5f * k, cap = StrokeCap.Round))
     }

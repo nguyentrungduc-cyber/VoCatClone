@@ -40,7 +40,10 @@ import com.vocatclone.app.ui.quiz.MultipleChoiceScreen
 import com.vocatclone.app.ui.quiz.QuizMode
 import com.vocatclone.app.ui.quiz.QuizRoute
 import com.vocatclone.app.ui.quiz.QuizViewModel
+import com.vocatclone.app.ui.settings.SettingsRoute
+import com.vocatclone.app.ui.settings.SettingsStore
 import com.vocatclone.app.ui.splash.SplashScreen
+import com.vocatclone.app.ui.stats.StatsRoute
 import com.vocatclone.app.ui.welcome.WelcomeScreen
 import com.vocatclone.app.ui.word.WordDetailRoute
 import com.vocatclone.app.ui.word.WordFormRoute
@@ -139,8 +142,11 @@ fun AppNavHost(
         }
 
         composable(Routes.MAIN) {
+            val settingsStore = remember(context) { SettingsStore(context) }
+            val reminderEnabled = settingsStore.load().reminderEnabled
             MainApp(
                 userEmail = userEmail,
+                vocabNotificationOn = reminderEnabled,
                 onSignOut = {
                     auth.signOut()
                     navController.navigate(Routes.LOGIN) {
@@ -152,6 +158,8 @@ fun AppNavHost(
                     if (userEmail == null) navController.navigate(Routes.LOGIN) { launchSingleTop = true }
                 },
                 onRegisterClick = { navController.navigate(Routes.REGISTER) { launchSingleTop = true } },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
+                onOpenStats = { navController.navigate(Routes.STATS) { launchSingleTop = true } },
                 vocabulary = { m ->
                     HomeRoute(
                         modifier = m,
@@ -249,6 +257,7 @@ fun AppNavHost(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
+                    val updateMastered = session.config.autoMarking != AutoMarkingMode.OFF
                     when (session.config.mode) {
                         QuizMode.FLASH_CARD -> FlashcardSessionScreen(
                             title = session.title,
@@ -258,7 +267,8 @@ fun AppNavHost(
                             sourceLang = session.sourceLang,
                             config = session.config,
                             onToggleMastered = { card -> quizViewModel.toggleMastered(card.id) },
-                            onSetMastered = { card, mastered -> quizViewModel.setMastered(card.id, mastered) }
+                            onSetMastered = { card, mastered -> quizViewModel.setMastered(card.id, mastered) },
+                            onSessionComplete = { results -> quizViewModel.recordSessionReviews(results, updateMastered) }
                         )
                         QuizMode.MULTIPLE_CHOICE -> MultipleChoiceScreen(
                             title = session.title,
@@ -268,9 +278,10 @@ fun AppNavHost(
                             delaySeconds = session.config.delaySeconds,
                             autoRead = session.config.autoRead,
                             sourceLang = session.sourceLang,
-                            autoGrade = session.config.autoMarking != AutoMarkingMode.OFF,
+                            autoGrade = updateMastered,
                             onToggleMastered = { card -> quizViewModel.toggleMastered(card.id) },
-                            onSetMastered = { card, mastered -> quizViewModel.setMastered(card.id, mastered) }
+                            onSetMastered = { card, mastered -> quizViewModel.setMastered(card.id, mastered) },
+                            onSessionComplete = { results -> quizViewModel.recordSessionReviews(results, updateMastered) }
                         )
                         QuizMode.DICTATION -> DictationScreen(
                             title = session.title,
@@ -279,12 +290,21 @@ fun AppNavHost(
                             onExit = exit,
                             sourceLang = session.sourceLang,
                             onToggleMastered = { card -> quizViewModel.toggleMastered(card.id) },
-                            onSetMastered = { card, mastered -> quizViewModel.setMastered(card.id, mastered) }
+                            onSetMastered = { card, mastered -> quizViewModel.setMastered(card.id, mastered) },
+                            onSessionComplete = { results -> quizViewModel.recordSessionReviews(results, updateMastered) }
                         )
                         QuizMode.BLINKER -> LaunchedEffect(Unit) { exit() }
                     }
                 }
             }
+        }
+
+        composable(Routes.SETTINGS) {
+            SettingsRoute(onBack = { navController.popBackStack() })
+        }
+
+        composable(Routes.STATS) {
+            StatsRoute(onBack = { navController.popBackStack() })
         }
     }
 }

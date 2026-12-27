@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ExitToApp
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Group
@@ -85,6 +86,7 @@ fun ProfileScreen(
     onNotificationClick: () -> Unit = {},
     onThemeClick: () -> Unit = {},
     onInviteClick: () -> Unit = {},
+    onStatsClick: () -> Unit = {},
     onSignOutClick: () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
@@ -157,6 +159,12 @@ fun ProfileScreen(
                 title = "Invite friends",
                 value = "0",
                 onClick = onInviteClick
+            )
+            ProfileRow(
+                icon = Icons.Outlined.BarChart,
+                title = "Study statistics",
+                value = "",
+                onClick = onStatsClick
             )
 
             if (userEmail != null) {

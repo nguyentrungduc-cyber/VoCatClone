@@ -73,6 +73,16 @@ abstract class WordDao {
     abstract fun searchByUser(uid: String, pattern: String, limit: Int): Flow<List<WordWithMeanings>>
 
     @Transaction
+    @Query(
+        "SELECT w.* FROM words w " +
+            "INNER JOIN bookcases bc ON w.bookcaseId = bc.id " +
+            "INNER JOIN bookshelves bs ON bc.bookshelfId = bs.id " +
+            "WHERE bs.firebaseUid = :uid " +
+            "ORDER BY w.createdAt DESC"
+    )
+    abstract fun observeAllWithMeaningsByUser(uid: String): Flow<List<WordWithMeanings>>
+
+    @Transaction
     @Query("SELECT * FROM words WHERE bookcaseId = :bookcaseId AND isMastered = 0")
     abstract suspend fun getUnmastered(bookcaseId: Long): List<WordWithMeanings>
 
@@ -120,6 +130,38 @@ abstract class WordDao {
 
     @Query("UPDATE words SET isMastered = :mastered WHERE id = :wordId")
     abstract suspend fun setMastered(wordId: Long, mastered: Boolean)
+
+    @Query(
+        "UPDATE words " +
+            "SET reviewCount = reviewCount + 1, lastReviewedAt = :reviewedAt " +
+            "WHERE id = :wordId"
+    )
+    abstract suspend fun incrementReview(wordId: Long, reviewedAt: Long)
+
+    @Query(
+        "UPDATE words " +
+            "SET isMastered = :mastered, reviewCount = reviewCount + 1, lastReviewedAt = :reviewedAt " +
+            "WHERE id = :wordId"
+    )
+    abstract suspend fun recordReviewWithMastery(wordId: Long, mastered: Boolean, reviewedAt: Long)
+
+    /** Cập nhật thống kê ôn tập (`reviewCount`, `lastReviewedAt` và tùy chọn `isMastered`) cho cả lượt quiz. */
+    @Transaction
+    open suspend fun recordSessionReviews(
+        results: Map<Long, Boolean>,
+        updateMastered: Boolean,
+        reviewedAt: Long
+    ) {
+        results.forEach { (wordId, passed) ->
+            if (wordId > 0L) {
+                if (updateMastered) {
+                    recordReviewWithMastery(wordId, passed, reviewedAt)
+                } else {
+                    incrementReview(wordId, reviewedAt)
+                }
+            }
+        }
+    }
 
     // ---------- Ghi (gộp — dùng cái này ở tầng trên) ----------
 

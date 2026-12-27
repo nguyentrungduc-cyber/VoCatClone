@@ -11,6 +11,7 @@ import com.vocatclone.app.data.repository.BookcaseRepository
 import com.vocatclone.app.data.repository.BookshelfRepository
 import com.vocatclone.app.data.repository.WordRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,7 +27,7 @@ import kotlinx.coroutines.launch
  * State cho [HomeScreen]: danh sách tủ sách của người dùng đang đăng nhập.
  * Chưa đăng nhập thì danh sách rỗng. Đăng nhập/đăng xuất đổi tài khoản -> danh sách tự đổi theo.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = AppDatabase.getInstance(application)

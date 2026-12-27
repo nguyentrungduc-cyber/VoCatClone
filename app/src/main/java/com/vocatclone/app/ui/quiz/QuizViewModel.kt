@@ -7,6 +7,7 @@ import com.vocatclone.app.data.local.AppDatabase
 import com.vocatclone.app.data.local.entity.WordWithMeanings
 import com.vocatclone.app.data.repository.AuthRepository
 import com.vocatclone.app.data.repository.BookshelfRepository
+import com.vocatclone.app.data.repository.WordRepository
 import com.vocatclone.app.ui.home.BookcaseUi
 import com.vocatclone.app.ui.home.BookshelfUi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,6 +43,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
     private val db = AppDatabase.getInstance(application)
     private val auth = AuthRepository()
     private val shelfRepo = BookshelfRepository(db)
+    private val wordRepo = WordRepository(db)
     private val wordDao = db.wordDao()
 
     private val realShelves: StateFlow<List<BookshelfUi>> = auth.uidFlow
@@ -173,6 +175,14 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
     fun setMastered(wordId: Long, mastered: Boolean) {
         if (wordId <= 0L) return
         viewModelScope.launch { wordDao.setMastered(wordId, mastered) }
+    }
+
+    fun recordSessionReviews(results: Map<Long, Boolean>, updateMastered: Boolean) {
+        val valid = results.filterKeys { it > 0L }
+        if (valid.isEmpty()) return
+        viewModelScope.launch {
+            runCatching { wordRepo.recordSessionReviews(valid, updateMastered) }
+        }
     }
 
     private fun applyOrderAndLimit(cards: List<FlashcardItem>, config: QuizSetupConfig): List<FlashcardItem> {

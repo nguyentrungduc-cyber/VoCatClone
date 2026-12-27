@@ -91,10 +91,13 @@ fun FlashcardSessionScreen(
     sourceLang: String = "English (US)",
     config: QuizSetupConfig = QuizSetupConfig(autoRead = autoRead),
     onToggleMastered: ((FlashcardItem) -> Unit)? = null,
-    onSetMastered: ((FlashcardItem, Boolean) -> Unit)? = null
+    onSetMastered: ((FlashcardItem, Boolean) -> Unit)? = null,
+    onSessionComplete: ((Map<Long, Boolean>) -> Unit)? = null
 ) {
     val speak = rememberSpeaker(sourceLang)
     var state by remember(cards) { mutableStateOf(FlashcardDeckState(cards)) }
+    var roundId by remember(cards) { mutableIntStateOf(0) }
+    var reportedRound by remember(cards) { mutableIntStateOf(-1) }
     var masteredWords by remember(cards) {
         mutableStateOf(cards.filter { it.isMastered }.map { it.word }.toSet())
     }
@@ -115,7 +118,20 @@ fun FlashcardSessionScreen(
         }
     }
 
+    LaunchedEffect(state.isFinished, roundId) {
+        if (state.isFinished && reportedRound != roundId) {
+            reportedRound = roundId
+            val summary = buildMap {
+                state.deck.forEachIndexed { i, item ->
+                    if (item.id > 0L) put(item.id, state.results[i] == true)
+                }
+            }
+            if (summary.isNotEmpty()) onSessionComplete?.invoke(summary)
+        }
+    }
+
     fun restart(newDeck: List<FlashcardItem>) {
+        roundId++
         state = FlashcardDeckState(newDeck)
     }
 
