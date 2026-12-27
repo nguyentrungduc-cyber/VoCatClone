@@ -23,6 +23,7 @@ import com.vocatclone.app.ui.home.HomeScreen
 import com.vocatclone.app.ui.navigation.AppNavHost
 import com.vocatclone.app.ui.profile.ProfileScreen
 import com.vocatclone.app.ui.theme.VoCatCloneTheme
+import com.vocatclone.app.ui.calendar.CalendarScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,6 +61,9 @@ fun MainApp(
     ) { innerPadding ->
         when (selectedTab) {
             MainTab.VOCAB -> vocabulary(Modifier.padding(innerPadding))
+            MainTab.CALENDAR -> CalendarScreen(
+                modifier = Modifier.padding(innerPadding)
+            )
             MainTab.PROFILE -> ProfileScreen(
                 userEmail = userEmail,
                 modifier = Modifier.padding(innerPadding),
