@@ -42,4 +42,6 @@ object Routes {
     const val ACCOUNT = "account"
 
     const val WORD_NOTIFICATION = "word_notification"
+
+    const val SETTINGS = "settings"
 }

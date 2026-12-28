@@ -34,6 +34,7 @@ import com.vocatclone.app.ui.word.WordFormRoute
 import kotlinx.coroutines.delay
 import com.vocatclone.app.ui.profile.AccountScreen
 import com.vocatclone.app.ui.profile.WordNotificationSettingsScreen
+import com.vocatclone.app.ui.profile.SettingsScreen
 
 /** Thời gian hiện màn Splash (mili giây). */
 private const val SPLASH_DURATION_MS = 1200L
@@ -127,6 +128,12 @@ fun AppNavHost(
             )
         }
 
+        composable(Routes.SETTINGS) {
+            SettingsScreen(
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
         composable(Routes.REGISTER) {
             val viewModel: AuthViewModel = viewModel()
             val uiState by viewModel.uiState.collectAsState()
@@ -163,6 +170,9 @@ fun AppNavHost(
                 },
                 onNotificationClick = {
                     navController.navigate(Routes.WORD_NOTIFICATION) { launchSingleTop = true }
+                },
+                onSettingsClick = {
+                    navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
                 },
                 onRegisterClick = { navController.navigate(Routes.REGISTER) { launchSingleTop = true } },
                 vocabulary = { m ->
