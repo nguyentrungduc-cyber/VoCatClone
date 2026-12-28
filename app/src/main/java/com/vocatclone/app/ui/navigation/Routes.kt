@@ -40,4 +40,6 @@ object Routes {
         if (wordId == null) "word_form/$bookcaseId" else "word_form/$bookcaseId?$ARG_WORD_ID=$wordId"
 
     const val ACCOUNT = "account"
+
+    const val WORD_NOTIFICATION = "word_notification"
 }

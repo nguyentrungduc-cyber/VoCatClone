@@ -47,6 +47,7 @@ fun MainApp(
     userEmail: String? = null,
     onSignOut: () -> Unit = {},
     onAccountClick: () -> Unit = {},
+    onNotificationClick: () -> Unit = {},
     onRegisterClick: () -> Unit = {},
     /** Nội dung tab Vocabulary. Mặc định là Home rỗng để Preview chạy được mà không cần database. */
     vocabulary: @Composable (Modifier) -> Unit = { m -> HomeScreen(modifier = m) }
@@ -68,6 +69,7 @@ fun MainApp(
                 userEmail = userEmail,
                 modifier = Modifier.padding(innerPadding),
                 onAccountClick = onAccountClick,
+                onNotificationClick = onNotificationClick,
                 onRegisterClick = onRegisterClick,
                 onSignOutClick = onSignOut
             )
